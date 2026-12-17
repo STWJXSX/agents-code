@@ -1,32 +1,32 @@
 # Agents Code
 
-Extensión de VS Code de código abierto que reúne **varias IAs de programación en un único panel**: chat con Markdown, subagentes entre IAs, modos de permisos, *effort*, cola de mensajes, menciones `@` de archivos, comandos `/` e indicador de contexto y cuotas.
+An open-source VS Code extension that brings **multiple coding AIs into a single panel**: Markdown chat, cross-AI subagents, permission modes, effort levels, message queuing, `@` file mentions, `/` commands, and a context & quota ring.
 
-## Principio clave: tus suscripciones, no API keys
+## Core principle: your subscriptions, not API keys
 
-Agents Code **no llama a APIs de pago por uso ni guarda API keys**. Lanza en local las herramientas oficiales de cada proveedor usando las sesiones que ya tienes iniciadas:
+Agents Code **does not call pay-per-use APIs or store API keys**. It runs each provider's official CLI locally using the sessions you are already signed into:
 
-| IA | Herramienta | Cuenta / suscripción |
+| AI | CLI launched | Account / subscription |
 |---|---|---|
-| **Claude** | `claude` (Claude Code) | Suscripción de Claude (Pro / Max) |
-| **OpenAI Codex** | `codex` | Plan de ChatGPT |
-| **Gemini** | `agy` (Antigravity CLI) | Cuenta de Google |
-| **Mistral Vibe** | `vibe-acp` | Cuenta de Mistral |
-| **OpenCode** | `opencode` (`opencode acp`) | Proveedor configurado en OpenCode |
+| **Claude** | `claude` (Claude Code) | Claude subscription (Pro / Max) |
+| **OpenAI Codex** | `codex` | ChatGPT plan |
+| **Gemini** | `agy` (Antigravity CLI) | Google account |
+| **Mistral Vibe** | `vibe-acp` | Mistral account |
+| **OpenCode** | `opencode` (`opencode acp`) | Provider configured in OpenCode |
 
-## Instalación
+## Installation
 
-### Desde GitHub Releases (recomendado)
+### From GitHub Releases (recommended)
 
-1. Descarga el archivo `agents-code.vsix` de la última [Release](https://github.com/STWJXSX/agents-code/releases/latest).
-2. Instálalo en VS Code de cualquiera de estas dos formas:
-   - **Por terminal:**
+1. Download `agents-code.vsix` from the latest [Release](https://github.com/STWJXSX/agents-code/releases/latest).
+2. Install it in VS Code using either method:
+   - **From the terminal:**
      ```sh
      code --install-extension agents-code.vsix
      ```
-   - **Desde VS Code:** abre la vista de **Extensions** (`Ctrl+Shift+X`), pulsa el menú `...` arriba a la derecha → **Install from VSIX...** y selecciona `agents-code.vsix`.
+   - **From VS Code:** open the **Extensions** view (`Ctrl+Shift+X`), click the `...` menu in the top-right corner → **Install from VSIX...**, and select `agents-code.vsix`.
 
-### Compilar desde el código fuente
+### Build from source
 
 ```sh
 git clone https://github.com/STWJXSX/agents-code.git
@@ -37,33 +37,33 @@ npm run package
 code --install-extension agents-code.vsix --force
 ```
 
-## Configuración adaptable
+## Adaptive setup
 
-La primera vez que abres Agents Code aparece una pantalla de bienvenida para elegir **qué IAs tienes o quieres usar** (detecta automáticamente las que estén instaladas) y, si lo necesitas, indicar rutas personalizadas a sus binarios (`claude`, `codex`, `agy`, `vibe-acp`, `opencode`).
+The first time you open Agents Code, a welcome screen lets you choose **which AIs you have or want to use** (auto-detecting installed CLIs) and optionally set custom binary paths (`claude`, `codex`, `agy`, `vibe-acp`, `opencode`).
 
-Solo las IAs habilitadas aparecen en el selector del chat, el panel de cuotas, las cuentas y la delegación de subagentes. Puedes cambiar las IAs activas o sus rutas en cualquier momento desde **Settings** (icono de engranaje en el panel) o en los ajustes de VS Code (`agentsCode.*`).
+Only enabled AIs appear in the chat selector, quota panel, accounts view, and subagent delegation. You can update your enabled AIs and binary paths at any time from **Settings** (gear icon in the panel) or in VS Code settings (`agentsCode.*`).
 
-## Funciones principales
+## Key features
 
-- **Cambio de IA sin perder el hilo:** cambia de proveedor desde el selector incluso durante un turno. Si alcanzas un límite de uso, selecciona otra IA disponible y continúa; la primera petición incluye el historial previo y adjuntos compatibles.
-- **Subagentes entre IAs:** cualquier IA activa puede delegar tareas a otra en primer o segundo plano con aviso al terminar.
-- **Contexto y cuotas:** pulsa el anillo de contexto para ver el uso de contexto y las cuotas de tus IAs activas.
-- **Cola, interrupción y edición:** usa **Stop and send** (`Ctrl/Cmd+Enter`) para interrumpir y enviar de inmediato, o edita un mensaje enviado para ramificar la conversación conservando la original en el historial.
-- **Cuentas:** abre **Settings → Accounts** para revisar o iniciar sesión en los proveedores compatibles.
+- **Seamless AI switching:** switch providers from the selector at any time, even mid-turn. If you hit a usage limit, pick another available AI and keep going—the next request carries over your conversation history and supported attachments.
+- **Cross-AI subagents:** any enabled AI can delegate tasks to another AI in the foreground or background, notifying you when finished.
+- **Context & quotas:** click the context ring to inspect context usage and quotas for your enabled AIs.
+- **Queue, interrupt, and edit:** use **Stop and send** (`Ctrl/Cmd+Enter`) to interrupt and send immediately, or edit a sent message to branch the conversation while keeping the original in history.
+- **Accounts:** open **Settings → Accounts** to view or sign in to supported providers.
 
-## Desarrollo
+## Development
 
 ```sh
 npm install
 npm run build        # webview (Vite) + host (esbuild)
 npm run typecheck    # tsc + svelte-check
-npm test             # vitest (host y webview)
-npm run package      # genera agents-code.vsix
-npm run gen:codex    # regenera tipos de Codex con el binario instalado
+npm test             # vitest (host & webview)
+npm run package      # build agents-code.vsix
+npm run gen:codex    # regenerate Codex protocol types from the installed binary
 ```
 
-Pulsa `F5` en VS Code para abrir una ventana de desarrollo con la extensión cargada.
+Press `F5` in VS Code to launch an Extension Development Host with the extension loaded.
 
-## Licencia
+## License
 
 [MIT](LICENSE)
