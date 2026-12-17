@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applyEdit, cleanSchema, GeminiApiAdapter, globToRegExp, mergeParts, pickDefaultModel, toModelInfo } from '../src/adapters/gemini-api';
+import { applyEdit, cleanSchema, GeminiApiAdapter, globToRegExp, mergeParts, modelEfforts, pickDefaultModel, toModelInfo } from '../src/adapters/gemini-api';
 import type { SessionHandlers } from '../src/adapters/types';
 import type { AgentEvent, SessionSettings } from '../src/shared/protocol';
 
@@ -135,6 +135,17 @@ describe('Gemini API', () => {
     expect(cleanSchema({ type: 'object', additionalProperties: false, $schema: 'x', properties: { a: { type: ['string', 'null'] } } }))
       .toEqual({ type: 'object', properties: { a: { type: 'string', nullable: true } } });
     expect(toModelInfo({ name: 'models/gemini-3-flash', supportedGenerationMethods: ['generateContent'] })!.efforts).toEqual(['minimal', 'low', 'medium', 'high']);
+    expect(modelEfforts('gemini-3-pro-preview', true)).toEqual(['low', 'high']);
+    expect(modelEfforts('gemini-3.1-pro-preview', true)).toEqual(['low', 'medium', 'high']);
+    expect(modelEfforts('gemini-3.7-flash', true)).toEqual(['low', 'medium', 'high']);
+    expect(modelEfforts('gemini-3.5-flash-lite', true)).toEqual(['minimal', 'low', 'medium', 'high']);
+    expect(modelEfforts('gemini-4-carbon', true)).toEqual(['low', 'medium', 'high']);
+    expect(modelEfforts('gemini-4-neon', true)).toEqual(['low', 'medium', 'high', 'xhigh']);
+    expect(modelEfforts('gemini-4-hydrogen', true)).toEqual(['low', 'medium', 'high', 'xhigh']);
+    expect(modelEfforts('gemini-2.5-pro', true)).toEqual(['low', 'medium', 'high']);
+    expect(modelEfforts('gemini-2.5-flash', true)).toEqual(['none', 'low', 'medium', 'high']);
+    expect(modelEfforts('gemini-pro-latest', true)).toEqual(['low', 'medium', 'high']);
+    expect(modelEfforts('gemini-3.1-pro-preview', false)).toEqual([]);
     expect(pickDefaultModel([])).toBe('gemini-2.5-flash');
   });
 });

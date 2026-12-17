@@ -78,12 +78,36 @@ function modelVersion(id: string): number {
   return m ? parseFloat(m[1]) : 0;
 }
 
-/** Gemini 3 en adelante usa `thinkingLevel`; 2.5 usa `thinkingBudget`. */
+/**
+ * Niveles de razonamiento por modelo.
+ * - Gemini 3+ usa `thinkingLevel` (`minimal`, `low`, `medium`, `high`, `xhigh`).
+ * - Gemini 2.5 (y los alias `*-latest`) usa `thinkingBudget`.
+ */
 export function modelEfforts(id: string, thinking: boolean | undefined): string[] {
+  if (thinking === false) return [];
   const v = modelVersion(id);
-  if (v >= 3) return /flash/.test(id) ? ['minimal', 'low', 'medium', 'high'] : ['low', 'high'];
-  if (v >= 2.5 && thinking !== false) return /pro/.test(id) ? ['low', 'medium', 'high'] : ['none', 'low', 'medium', 'high'];
+  if (v >= 4) {
+    if (/(neon|hydrogen)/.test(id)) return ['low', 'medium', 'high', 'xhigh'];
+    if (/flash-lite/.test(id)) return ['minimal', 'low', 'medium', 'high'];
+    return ['low', 'medium', 'high'];
+  }
+  if (v >= 3) {
+    if (/flash-lite/.test(id)) return ['minimal', 'low', 'medium', 'high'];
+    if (/flash/.test(id)) return v >= 3.7 ? ['low', 'medium', 'high'] : ['minimal', 'low', 'medium', 'high'];
+    // Gemini 3.0 Pro solo admite low/high; a partir de 3.1 Pro admite low/medium/high.
+    return v === 3 ? ['low', 'high'] : ['low', 'medium', 'high'];
+  }
+  if (v >= 2.5) return /pro/.test(id) ? ['low', 'medium', 'high'] : ['none', 'low', 'medium', 'high'];
+  if (v === 0 && thinking === true) return /pro/.test(id) ? ['low', 'medium', 'high'] : ['none', 'low', 'medium', 'high'];
   return [];
+}
+
+function defaultEffortFor(id: string, efforts: string[]): string | undefined {
+  if (!efforts.length) return undefined;
+  const v = modelVersion(id);
+  if (/flash-lite/.test(id) && efforts.includes('minimal')) return 'minimal';
+  if ((/(neon|hydrogen)/.test(id) || (v >= 3 && /pro/.test(id))) && efforts.includes('high')) return 'high';
+  return efforts.includes('medium') ? 'medium' : efforts[0];
 }
 
 export function toModelInfo(m: ApiModel): ModelInfo | undefined {
@@ -92,13 +116,14 @@ export function toModelInfo(m: ApiModel): ModelInfo | undefined {
   if (!(m.supportedGenerationMethods ?? []).includes('generateContent')) return undefined;
   if (/(embedding|tts|image|live|audio|robotics|computer-use|aqa|learnlm)/.test(id)) return undefined;
   const efforts = modelEfforts(id, m.thinking);
+  const v = modelVersion(id);
   return {
     id,
     name: m.displayName || id,
     description: m.description?.split('\n')[0]?.slice(0, 140),
     efforts,
-    defaultEffort: efforts.includes('high') && modelVersion(id) >= 3 ? 'high' : efforts.includes('medium') ? 'medium' : efforts[0],
-    older: modelVersion(id) < 2.5,
+    defaultEffort: defaultEffortFor(id, efforts),
+    older: v > 0 && v < 2.5,
   };
 }
 
@@ -128,6 +153,15 @@ export class GeminiApiAdapter extends BaseAdapter {
 
   modes(): ModeInfo[] {
     return GEMINI_MODES;
+  }
+
+  restore(c: import('./types').AdapterCache): void {
+    super.restore(c);
+    // Recalcula los efforts por si la caché se guardó con una versión anterior.
+    this.knownModels = this.knownModels.map((m) => {
+      const efforts = modelEfforts(m.id, m.efforts.length > 0 ? true : undefined);
+      return { ...m, efforts, defaultEffort: defaultEffortFor(m.id, efforts) };
+    });
   }
 
   defaults() {
@@ -361,13 +395,15 @@ export class GeminiApiSession implements Session {
   /** Una llamada a streamGenerateContent: emite el texto y el razonamiento según llegan. */
   private async generate(signal: AbortSignal): Promise<{ parts: Part[]; finishReason: string }> {
     const model = this.settings.model && this.settings.model !== 'default' ? this.settings.model : pickDefaultModel(this.env.models());
+    const modelInfo = this.env.models().find((m) => m.id === model);
+    const tc = thinkingConfig(model, this.settings, modelInfo?.efforts);
     const tools = [...BUILTIN_TOOLS, ...(await this.delegateTools())];
     const body = {
       systemInstruction: { parts: [{ text: systemPrompt(this.opts.cwd, this.settings.mode, tools.some((t) => t.name === 'delegate')) }] },
       contents: this.history,
       tools: [{ functionDeclarations: tools }],
       toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
-      generationConfig: thinkingConfig(model, this.settings) ? { thinkingConfig: thinkingConfig(model, this.settings) } : undefined,
+      generationConfig: tc ? { thinkingConfig: tc } : undefined,
     };
     const r = await this.env.http(`${GEMINI_API_BASE}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
       method: 'POST',
@@ -686,8 +722,8 @@ export function mergeParts(raw: Part[]): Part[] {
   return out;
 }
 
-function thinkingConfig(model: string, s: SessionSettings): Record<string, unknown> | undefined {
-  const efforts = modelEfforts(model, undefined);
+function thinkingConfig(model: string, s: SessionSettings, knownEfforts?: string[]): Record<string, unknown> | undefined {
+  const efforts = knownEfforts ?? modelEfforts(model, undefined);
   const cfg: Record<string, unknown> = { includeThoughts: s.thinking };
   if (!efforts.length) return undefined;
   const effort = efforts.includes(s.effort) ? s.effort : undefined;

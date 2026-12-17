@@ -183,7 +183,10 @@ export class SessionManager {
     this.providers = await Promise.all(
       PROVIDERS.map(async (id) => {
         const a = this.adapters.get(id);
-        return a ? a.detect() : { id, installed: false, available: false };
+        if (!a) return { id, installed: false, available: false };
+        const status = await a.detect();
+        if (a.models().length) this.host.saveAdapterCache(id);
+        return status;
       }),
     );
   }
@@ -759,6 +762,8 @@ export class SessionManager {
             this.postState(next);
             this.warmUp(next);
           } else {
+            this.fixSettings(conv);
+            this.postSettings(conv);
             this.warmUp(conv);
           }
         }
