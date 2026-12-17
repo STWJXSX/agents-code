@@ -5,10 +5,31 @@
   "version": "0.3.0",
   "publisher": "stwjxsx",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#18181b",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/STWJXSX/agents-code#readme",
+  "bugs": {
+    "url": "https://github.com/STWJXSX/agents-code/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/STWJXSX/agents-code"
   },
+  "keywords": [
+    "ai",
+    "chat",
+    "claude",
+    "claude-code",
+    "codex",
+    "gemini",
+    "mistral",
+    "opencode",
+    "agents",
+    "coding-assistant"
+  ],
   "engines": {
     "vscode": "^1.100.0"
   },
