@@ -1,0 +1,168 @@
+{
+  "name": "agents-code",
+  "displayName": "Agents Code",
+  "description": "Several coding AIs (Claude Code, Codex, Gemini, Mistral Vibe, OpenCode) in one panel, using your own subscriptions.",
+  "version": "0.3.0",
+  "publisher": "stwjxsx",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/STWJXSX/agents-code"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "scripts": {
+    "build": "npm run build:webview && npm run build:host",
+    "build:host": "node esbuild.mjs",
+    "build:webview": "vite build --config webview/vite.config.ts",
+    "watch:host": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit && svelte-check --tsconfig webview/tsconfig.json",
+    "test": "vitest run",
+    "package": "vsce package --no-dependencies -o agents-code.vsix",
+    "gen:codex": "node scripts/gen-codex.mjs"
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "^2.8.0",
+    "@anthropic-ai/claude-agent-sdk": "^0.3.327",
+    "dompurify": "^3.4.18",
+    "markdown-it": "^15.0.3",
+    "shiki": "^4.6.0"
+  },
+  "devDependencies": {
+    "@shikijs/langs": "^4.6.0",
+    "@shikijs/themes": "^4.6.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.6",
+    "@types/vscode": "^1.100.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "svelte": "^5.58.0",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "agentsCode",
+          "title": "Agents Code",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "agentsCode": [
+        {
+          "type": "webview",
+          "id": "agentsCode.chat",
+          "name": "Agents Code"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "agentsCode.newConversation",
+        "title": "New conversation",
+        "category": "Agents Code",
+        "icon": "$(add)"
+      },
+      {
+        "command": "agentsCode.openInEditor",
+        "title": "Open in editor tab",
+        "category": "Agents Code",
+        "icon": "$(screen-full)"
+      },
+      {
+        "command": "agentsCode.focus",
+        "title": "Focus input",
+        "category": "Agents Code"
+      },
+      {
+        "command": "agentsCode.redetect",
+        "title": "Detect AIs again",
+        "category": "Agents Code",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "agentsCode.openInEditor",
+          "when": "view == agentsCode.chat",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "agentsCode.focus",
+        "key": "ctrl+alt+a"
+      }
+    ],
+    "configuration": {
+      "title": "Agents Code",
+      "properties": {
+        "agentsCode.enabledProviders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "codex",
+              "agy",
+              "vibe",
+              "opencode"
+            ]
+          },
+          "description": "Enabled AI providers shown in the AI selector, usage limits, and accounts. Can also be configured from the first-run setup or Settings panel."
+        },
+        "agentsCode.accentColor": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Accent color (any CSS color, e.g. `#d97757`). Empty = the color of the active AI."
+        },
+        "agentsCode.claudePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the claude binary. Empty = PATH or the Claude Code extension."
+        },
+        "agentsCode.codexPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the codex binary. Empty = PATH or the ChatGPT/Codex extension."
+        },
+        "agentsCode.agyPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the agy binary (Antigravity CLI). Empty = PATH or ~/.local/bin."
+        },
+        "agentsCode.agyAutoCompact": {
+          "type": "string",
+          "default": "200K",
+          "description": "Auto-compaction threshold for Gemini (agy), passed as AGY_CLI_AUTO_COMPACT_OVERRIDE (e.g. 200K, 700000, 50%). Empty = agy default."
+        },
+        "agentsCode.vibePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the vibe-acp binary. Empty = PATH or the Mistral Vibe extension."
+        },
+        "agentsCode.opencodePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the opencode binary. Empty = PATH or ~/.opencode/bin."
+        }
+      }
+    }
+  }
+}
