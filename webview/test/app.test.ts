@@ -129,12 +129,36 @@ describe('webview', () => {
     send({ type: 'accounts', accounts: [{ provider: 'agy', canSignIn: false, account: { signedIn: true, email: 'first@example.com' } }] });
     const panel = document.querySelector('[role="dialog"][aria-label="Settings"]')!;
     expect(panel.textContent).toContain('first@example.com');
-    panel.querySelector<HTMLButtonElement>('button[aria-label="Sign out of Gemini"]')!.click();
+    panel.querySelector<HTMLButtonElement>('button[aria-label="Sign out of Gemini (agy)"]')!.click();
     expect(posted.at(-1)).toEqual({ type: 'account-action', provider: 'agy', action: 'sign-out' });
     send({ type: 'accounts', accounts: [{ provider: 'agy', canSignIn: false, account: { signedIn: false } }, { provider: 'codex', canSignIn: true, account: { signedIn: false } }] });
-    expect(panel.querySelector('button[aria-label="Sign in to Gemini"]')).toBeNull();
+    expect(panel.querySelector('button[aria-label="Sign in to Gemini (agy)"]')).toBeNull();
     panel.querySelector<HTMLButtonElement>('button[aria-label="Sign in to Codex"]')!.click();
     expect(posted.at(-1)).toEqual({ type: 'account-action', provider: 'codex', action: 'sign-in' });
+  });
+
+  it('configura y elimina la API key de Gemini API desde Settings', () => {
+    send({ type: 'state', state });
+    document.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!.click();
+    flushSync();
+    const panel = document.querySelector('[role="dialog"][aria-label="Settings"]')!;
+    expect(panel.textContent).toContain('Gemini (agy)');
+    expect(panel.textContent).toContain('Gemini API');
+
+    const keyInput = panel.querySelector<HTMLInputElement>('input[aria-label="Gemini API key"]')!;
+    keyInput.value = 'AIzaTestKey1234';
+    keyInput.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    const saveBtn = [...panel.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save')!;
+    saveBtn.click();
+    flushSync();
+    expect(posted.at(-1)).toMatchObject({ type: 'save-config', config: { geminiApiKey: 'AIzaTestKey1234', setupDone: true } });
+
+    send({ type: 'config', config: { enabled: ['claude', 'codex', 'agy', 'gemini'], paths: {}, setupDone: true, geminiApiKeySet: true, geminiApiKeyHint: '1234', geminiApiKeySource: 'settings' } });
+    expect(panel.textContent).toContain('••••1234');
+    panel.querySelector<HTMLButtonElement>('button[aria-label="Remove Gemini API key"]')!.click();
+    flushSync();
+    expect(posted.at(-1)).toEqual({ type: 'save-config', config: { geminiApiKey: '' } });
   });
 
   it('divide la vista y mantiene los dos chats y sus borradores separados', async () => {
@@ -297,7 +321,7 @@ describe('webview', () => {
     send({ type: 'state', state });
     send({ type: 'event', conversationId: 'c1', event: { type: 'subagent-start', id: 'd1', title: 'Review README', prompt: 'Revisa', delegate: { provider: 'agy', model: 'Gemini 4 Neon', childId: 'child-1', background: true } } });
     const card = document.querySelector('.card')!;
-    expect(card.textContent).toContain('Gemini · Gemini 4 Neon');
+    expect(card.textContent).toContain('Gemini (agy) · Gemini 4 Neon');
     expect(card.textContent).toContain('background');
     (card.querySelector('.link.small') as HTMLButtonElement).click();
     expect(posted.at(-1)).toEqual({ type: 'open-conversation', id: 'child-1' });

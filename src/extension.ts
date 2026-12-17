@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { AcpAdapter, AGY_SPEC, OPENCODE_SPEC, VIBE_SPEC } from './adapters/acp';
 import { ClaudeAdapter } from './adapters/claude';
 import { CodexAdapter } from './adapters/codex';
+import { GeminiApiAdapter } from './adapters/gemini-api';
 import type { AdapterCache, AgentAdapter } from './adapters/types';
 import { McpServer } from './delegate/mcp-server';
 import { HistoryStore } from './history';
@@ -11,13 +12,15 @@ import type { ActiveProviderId, ProviderConfig, ProviderId, QuotaInfo, SessionSe
 import { PROVIDER_NAMES, PROVIDERS } from './shared/protocol';
 import { AgentsViewProvider } from './view';
 
-const PATH_KEYS: Record<ActiveProviderId, string> = {
+const PATH_KEYS: Partial<Record<ActiveProviderId, string>> = {
   claude: 'claudePath',
   codex: 'codexPath',
   agy: 'agyPath',
   vibe: 'vibePath',
   opencode: 'opencodePath',
 };
+
+const GEMINI_SECRET = 'agentsCode.geminiApiKey';
 
 const DEFAULTS: SessionSettings = {
   provider: 'claude',
@@ -40,11 +43,19 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     const compact = cfg().get<string>('agyAutoCompact')?.trim();
     return compact ? { AGY_CLI_AUTO_COMPACT_OVERRIDE: compact } : undefined;
   };
+  // La API key de Gemini se guarda en el almacén de secretos de VS Code, nunca en settings.json.
+  let geminiKey = (await ctx.secrets.get(GEMINI_SECRET))?.trim() || '';
+  const envGeminiKey = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  const getGeminiKey = () => geminiKey || envGeminiKey() || undefined;
+  ctx.subscriptions.push(ctx.secrets.onDidChange(async (e) => {
+    if (e.key === GEMINI_SECRET) geminiKey = (await ctx.secrets.get(GEMINI_SECRET))?.trim() || '';
+  }));
 
   const adapters = new Map<ProviderId, AgentAdapter>([
     ['claude', new ClaudeAdapter(() => cfg().get<string>('claudePath') || undefined, () => import('@anthropic-ai/claude-agent-sdk').then((m) => m.query))],
     ['codex', new CodexAdapter(() => cfg().get<string>('codexPath') || undefined)],
     ['agy', new AcpAdapter(AGY_SPEC, agyPath, undefined, agyEnv)],
+    ['gemini', new GeminiApiAdapter({ getKey: getGeminiKey, storageDir: () => ctx.globalStorageUri.fsPath })],
     ['vibe', new AcpAdapter(VIBE_SPEC, () => cfg().get<string>('vibePath') || undefined)],
     ['opencode', new AcpAdapter(OPENCODE_SPEC, () => cfg().get<string>('opencodePath') || undefined)],
   ]);
@@ -141,14 +152,19 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       const enabled = rawEnabled.filter((id): id is ActiveProviderId => PROVIDERS.includes(id));
       const paths: Partial<Record<ActiveProviderId, string>> = {};
       for (const id of PROVIDERS) {
-        const val = c.get<string>(PATH_KEYS[id])?.trim();
+        const key = PATH_KEYS[id];
+        const val = key ? c.get<string>(key)?.trim() : undefined;
         if (val) paths[id] = val;
       }
+      const activeKey = getGeminiKey();
       return {
         enabled,
         paths,
         setupDone,
         agyAutoCompact: c.get<string>('agyAutoCompact')?.trim() ?? '',
+        geminiApiKeySet: !!activeKey,
+        geminiApiKeyHint: activeKey ? activeKey.slice(-4) : undefined,
+        geminiApiKeySource: geminiKey ? 'settings' : activeKey ? 'env' : undefined,
       };
     },
     saveProviderConfig: async (patch) => {
@@ -163,10 +179,17 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       }
       if (patch.paths) {
         for (const id of PROVIDERS) {
-          if (id in patch.paths) {
-            await c.update(PATH_KEYS[id], patch.paths[id]?.trim() ?? '', vscode.ConfigurationTarget.Global);
+          const key = PATH_KEYS[id];
+          if (key && id in patch.paths) {
+            await c.update(key, patch.paths[id]?.trim() ?? '', vscode.ConfigurationTarget.Global);
           }
         }
+      }
+      if (patch.geminiApiKey !== undefined) {
+        const key = patch.geminiApiKey.trim();
+        if (key) await ctx.secrets.store(GEMINI_SECRET, key);
+        else await ctx.secrets.delete(GEMINI_SECRET);
+        geminiKey = key;
       }
       if (patch.agyAutoCompact !== undefined) {
         await c.update('agyAutoCompact', patch.agyAutoCompact.trim(), vscode.ConfigurationTarget.Global);

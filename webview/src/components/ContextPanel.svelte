@@ -24,7 +24,7 @@
   const pct = $derived(ctx ? Math.max(0, Math.min(100, ctx.percent)) : 0);
   const model = $derived(app.models.find((m) => m.id === app.settings.model));
   const modelName = $derived(app.settings.model === 'default' ? (model?.description || 'Default') : (model?.name ?? app.settings.model));
-  const canCompact = $derived(['claude', 'codex', 'agy'].includes(app.settings.provider) && !!app.items.length && !app.busy);
+  const canCompact = $derived(['claude', 'codex', 'agy', 'gemini'].includes(app.settings.provider) && !!app.items.length && !app.busy);
 
   // Filas del desglose: sin ceros ni herramientas diferidas (no ocupan contexto).
   const rows = $derived((ctx?.breakdown ?? []).filter((r) => r.tokens > 0 && r.kind !== 'deferred'));

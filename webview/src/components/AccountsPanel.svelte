@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ActiveProviderId } from '@shared/protocol';
-  import { PROVIDER_NAMES, PROVIDERS } from '@shared/protocol';
+  import { GEMINI_KEY_URL, PROVIDER_NAMES, PROVIDERS } from '@shared/protocol';
   import { getChat, PROVIDER_COLORS, PROVIDER_META } from '../lib/state.svelte';
   import Icon from './Icon.svelte';
 
@@ -8,6 +8,7 @@
 
   let draftPaths = $state<Partial<Record<ActiveProviderId, string>>>({});
   let draftAutoCompact = $state('');
+  let draftGeminiKey = $state('');
   let dirty = $state(false);
 
   $effect(() => {
@@ -15,6 +16,7 @@
     for (const id of PROVIDERS) next[id] = app.config.paths[id] ?? '';
     draftPaths = next;
     draftAutoCompact = app.config.agyAutoCompact ?? '';
+    draftGeminiKey = '';
     dirty = false;
   });
 
@@ -38,10 +40,22 @@
       config: {
         paths: clean,
         agyAutoCompact: draftAutoCompact.trim(),
+        ...(draftGeminiKey.trim() ? { geminiApiKey: draftGeminiKey.trim() } : {}),
         setupDone: true,
       },
     });
+    draftGeminiKey = '';
     dirty = false;
+  }
+
+  function removeGeminiKey() {
+    post({ type: 'save-config', config: { geminiApiKey: '' } });
+  }
+
+  function keyLabel() {
+    const c = app.config;
+    if (!c.geminiApiKeySet) return 'No API key';
+    return `API key ••••${c.geminiApiKeyHint ?? ''}${c.geminiApiKeySource === 'env' ? ' (from GEMINI_API_KEY)' : ''}`;
   }
 
   function isCommand(s?: string) {
@@ -67,7 +81,7 @@
     <div class="sec-head">
       <h3>AI Providers &amp; Paths</h3>
       {#if dirty}
-        <button type="button" class="btn primary small" onclick={savePaths}>Save paths</button>
+        <button type="button" class="btn primary small" onclick={savePaths}>Save</button>
       {/if}
     </div>
     <p class="sec-desc">Enable the AIs you use. Only enabled AIs appear in the selector and usage limits. Leave a path empty for auto-detection.</p>
@@ -88,17 +102,42 @@
             <span class="dot" style:background={PROVIDER_COLORS[provider]}></span>
             <span class="pname">{PROVIDER_NAMES[provider]}</span>
           </label>
-          <span class="badge" class:ok={status?.installed}>
-            {#if status?.installed}
+          <span class="badge" class:ok={status?.installed} class:warn={provider === 'gemini' && status?.loggedIn === false}>
+            {#if provider === 'gemini'}
+              {status?.loggedIn === false ? 'Invalid key' : status?.installed ? 'API key set' : 'No API key'}
+            {:else if status?.installed}
               {status.version ? `v${status.version}` : 'Installed'}
             {:else}
               Not found
             {/if}
           </span>
-          {#if !status?.installed && isCommand(status?.installHint)}
+          {#if provider !== 'gemini' && !status?.installed && isCommand(status?.installHint)}
             <button type="button" class="btn small" onclick={() => post({ type: 'install', provider })}>Install</button>
           {/if}
         </div>
+        {#if provider === 'gemini'}
+          <div class="path-row">
+            <input
+              type="password"
+              class="path-input"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Gemini API key"
+              placeholder={app.config.geminiApiKeySet ? `${keyLabel()} — paste a new key to replace it` : 'Paste your Gemini API key'}
+              bind:value={draftGeminiKey}
+              oninput={() => (dirty = true)}
+              onkeydown={(e) => { if (e.key === 'Enter') savePaths(); }}
+            />
+            {#if app.config.geminiApiKeySource === 'settings'}
+              <button type="button" class="icon-btn" title="Remove the saved API key" aria-label="Remove Gemini API key" onclick={removeGeminiKey}>
+                <Icon name="trash" size={12} />
+              </button>
+            {/if}
+          </div>
+          <p class="key-hint">
+            Stored securely in VS Code's secret storage. Get a free key at <a href={GEMINI_KEY_URL}>Google AI Studio</a>.
+          </p>
+        {:else}
         <div class="path-row">
           <input
             type="text"
@@ -121,6 +160,7 @@
             </button>
           {/if}
         </div>
+        {/if}
         {#if provider === 'agy' && isOn}
           <div class="extra-row">
             <label class="extra-label" for="agy-compact">Auto-compact</label>
@@ -155,7 +195,8 @@
         <div class="details">
           <strong>{PROVIDER_NAMES[provider]}</strong>
           <span class="status">
-            {#if !installed}Not installed
+            {#if provider === 'gemini'}{keyLabel()}
+            {:else if !installed}Not installed
             {:else if provider === 'opencode'}Managed via CLI (<code>opencode auth login</code>)
             {:else if state?.pending === 'sign-in'}Waiting for sign-in…
             {:else if state?.pending === 'sign-out'}Signing out…
@@ -166,7 +207,7 @@
           </span>
           {#if state?.error}<span class="error" role="status">{state.error}</span>{/if}
         </div>
-        {#if installed && provider !== 'opencode' && (account?.signedIn ? account.signOutAvailable !== false : state?.canSignIn && (account || state.error))}
+        {#if installed && provider !== 'opencode' && provider !== 'gemini' && (account?.signedIn ? account.signOutAvailable !== false : state?.canSignIn && (account || state.error))}
           {@const action = account?.signedIn ? 'sign-out' : 'sign-in'}
           <button type="button" class="btn" aria-label="{account?.signedIn ? 'Sign out of' : 'Sign in to'} {PROVIDER_NAMES[provider]}"
             disabled={!!state?.pending} onclick={() => post({ type: 'account-action', provider, action })}>
@@ -209,6 +250,9 @@
   .pname { font-weight: 500; }
   .badge { font-size: 11px; color: var(--muted); white-space: nowrap; }
   .badge.ok { color: var(--vscode-charts-green, #73c991); }
+  .badge.warn { color: var(--danger); }
+  .key-hint { margin: 0; padding-left: 22px; font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .key-hint a { color: var(--vscode-textLink-foreground, var(--accent)); }
 
   .path-row { display: flex; align-items: center; gap: 4px; padding-left: 22px; }
   .path-input {

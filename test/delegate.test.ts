@@ -138,14 +138,14 @@ describe('delegate: subagentes de otras IAs', () => {
     expect(r.result.isError).toBe(false);
     expect(r.result.content![0].text).toBe('He corregido dos erratas.\n\nFiles changed:\n- /home/u/proyecto/README.md');
     expect(t.card()).toMatchObject({ status: 'completed', result: 'He corregido dos erratas.' });
-    expect(t.notify).toHaveBeenCalledWith('Gemini subagent finished: Review README', expect.any(String), 'info');
+    expect(t.notify).toHaveBeenCalledWith('Gemini (agy) subagent finished: Review README', expect.any(String), 'info');
     expect(child.session.dispose).toHaveBeenCalled();
   });
 
   it('segundo plano: responde enseguida y, al acabar, reactiva a la IA principal con el resultado', async () => {
     const t = await setup();
     const r = await t.rpc('tools/call', { name: 'delegate', arguments: { agent: 'gemini', task: 'Lanza los tests', background: true } });
-    expect(r.result.content![0].text).toMatch(/^Started Gemini in the background/);
+    expect(r.result.content![0].text).toMatch(/^Started Gemini \(agy\) in the background/);
     expect(t.posted.filter((m) => m.type === 'tasks').at(-1)).toMatchObject({ tasks: [{ provider: 'agy', kind: 'delegate', title: 'Lanza los tests' }] });
 
     t.parent.h!.event({ type: 'turn-end', status: 'done' }); // la principal termina su turno
@@ -158,7 +158,7 @@ describe('delegate: subagentes de otras IAs', () => {
 
     // La principal se activa sola con el resultado; en el chat se ve como aviso, no como mensaje del usuario.
     const wake = t.parent.sent.at(-1)!;
-    expect(wake.msg.text).toMatch(/^\[Background task finished\] The Gemini subagent “Lanza los tests” has finished/);
+    expect(wake.msg.text).toMatch(/^\[Background task finished\] The Gemini \(agy\) subagent “Lanza los tests” has finished/);
     expect(wake.msg.text).toContain('42 tests OK');
     expect(t.mgr.activeConversation.busy).toBe(true);
     const last = t.items().at(-1)!;
@@ -183,7 +183,7 @@ describe('delegate: subagentes de otras IAs', () => {
     child.h!.event({ type: 'tool-start', id: 'b1', name: 'Bash', input: { command: 'sleep 100' } });
     await t.mgr.handle({ type: 'subagent-stop', id: t.card().id });
     const r = await call;
-    expect(r.result.content![0].text).toMatch(/^The user stopped the Gemini subagent/);
+    expect(r.result.content![0].text).toMatch(/^The user stopped the Gemini \(agy\) subagent/);
     expect(t.card().status).toBe('stopped');
   });
 
@@ -198,7 +198,7 @@ describe('delegate: subagentes de otras IAs', () => {
       const child = t.agy.sessions[0];
       child.h!.event({ type: 'text-delta', id: 'm', text: 'Hecho.' });
       child.h!.event({ type: 'turn-end', status: 'done' });
-      expect(t.parent.sent.at(-1)!.msg.text).toMatch(/^\[Background task finished\] The Gemini subagent “Long job”/);
+      expect(t.parent.sent.at(-1)!.msg.text).toMatch(/^\[Background task finished\] The Gemini \(agy\) subagent “Long job”/);
     } finally {
       delete MAX_FOREGROUND_MS.claude;
     }

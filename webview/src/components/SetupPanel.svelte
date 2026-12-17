@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ActiveProviderId } from '@shared/protocol';
-  import { PROVIDER_NAMES, PROVIDERS } from '@shared/protocol';
+  import { GEMINI_KEY_URL, PROVIDER_NAMES, PROVIDERS } from '@shared/protocol';
   import { getChat, PROVIDER_COLORS, PROVIDER_META } from '../lib/state.svelte';
   import Icon from './Icon.svelte';
 
@@ -10,6 +10,7 @@
   let selected = $state<ActiveProviderId[]>([]);
   let paths = $state<Partial<Record<ActiveProviderId, string>>>({});
   let expandedPaths = $state<Partial<Record<ActiveProviderId, boolean>>>({});
+  let geminiKey = $state('');
   let initialized = false;
 
   $effect(() => {
@@ -32,13 +33,14 @@
     if (!selected.length) return;
     const cleanPaths: Partial<Record<ActiveProviderId, string>> = {};
     for (const id of PROVIDERS) {
-      cleanPaths[id] = (paths[id] ?? '').trim();
+      if (id !== 'gemini') cleanPaths[id] = (paths[id] ?? '').trim();
     }
     post({
       type: 'save-config',
       config: {
         enabled: [...selected],
         paths: cleanPaths,
+        ...(geminiKey.trim() ? { geminiApiKey: geminiKey.trim() } : {}),
         setupDone: true,
       },
     });
@@ -81,7 +83,9 @@
               </span>
             </label>
             <span class="badge" class:ok={status?.installed}>
-              {#if status?.installed}
+              {#if id === 'gemini'}
+                {status?.installed ? 'API key set' : geminiKey.trim() ? 'Key entered' : 'Needs API key'}
+              {:else if status?.installed}
                 Installed{status.version ? ` v${status.version}` : ''}
               {:else}
                 Not detected
@@ -91,14 +95,28 @@
               type="button"
               class="path-toggle"
               class:active={showPath || !!paths[id]?.trim()}
-              title="Configure custom binary path"
+              title={id === 'gemini' ? 'Enter your Gemini API key' : 'Configure custom binary path'}
               aria-expanded={showPath}
               onclick={() => (expandedPaths[id] = !showPath)}
             >
-              Path
+              {id === 'gemini' ? 'API key' : 'Path'}
             </button>
           </div>
-          {#if showPath}
+          {#if showPath && id === 'gemini'}
+            <div class="path-row">
+              <input
+                type="password"
+                class="path-input"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Gemini API key"
+                placeholder={app.config.geminiApiKeySet ? `Saved key ••••${app.config.geminiApiKeyHint ?? ''} — paste to replace` : 'Paste your Gemini API key'}
+                bind:value={geminiKey}
+                oninput={() => { if (geminiKey.trim() && !checked) toggle(id); }}
+              />
+            </div>
+            <p class="key-hint">Get a free key at <a href={GEMINI_KEY_URL}>Google AI Studio</a>. It is stored in VS Code's secret storage.</p>
+          {:else if showPath}
             <div class="path-row">
               <input
                 type="text"
@@ -213,6 +231,9 @@
     color: var(--vscode-input-foreground, var(--fg));
   }
   .path-input:focus { outline: none; border-color: var(--focus); }
+
+  .key-hint { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+  .key-hint a { color: var(--vscode-textLink-foreground, var(--accent)); }
 
   .footer { display: flex; align-items: center; gap: 8px; padding-top: 4px; flex-wrap: wrap; }
   .grow { flex: 1; }

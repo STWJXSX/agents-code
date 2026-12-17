@@ -125,6 +125,7 @@ export const PROVIDER_COLORS: Record<string, string> = {
   codex: '#10a37f',
   agy: '#4c8df6',
   agy2: '#9b7cf6',
+  gemini: '#1fa59b',
   vibe: '#e8590c',
   opencode: '#8b5cf6',
 };
@@ -132,7 +133,8 @@ export const PROVIDER_COLORS: Record<string, string> = {
 export const PROVIDER_META: Record<ActiveProviderId, { subtitle: string; bin: string }> = {
   claude: { subtitle: 'Claude Code CLI', bin: 'claude' },
   codex: { subtitle: 'OpenAI Codex CLI', bin: 'codex' },
-  agy: { subtitle: 'Google Antigravity CLI', bin: 'agy' },
+  agy: { subtitle: 'Google Antigravity CLI (Google account)', bin: 'agy' },
+  gemini: { subtitle: 'Google Gemini API (API key)', bin: '' },
   vibe: { subtitle: 'Mistral Vibe ACP', bin: 'vibe-acp' },
   opencode: { subtitle: 'OpenCode CLI (ACP)', bin: 'opencode' },
 };

@@ -1,9 +1,12 @@
 // Tipos compartidos entre el host de la extensión y la webview.
 // Este archivo no puede importar nada de Node ni de VS Code.
 
-export type ProviderId = 'claude' | 'codex' | 'agy' | 'agy2' | 'vibe' | 'opencode';
-export const PROVIDERS = ['claude', 'codex', 'agy', 'vibe', 'opencode'] as const;
+export type ProviderId = 'claude' | 'codex' | 'agy' | 'agy2' | 'gemini' | 'vibe' | 'opencode';
+export const PROVIDERS = ['claude', 'codex', 'agy', 'gemini', 'vibe', 'opencode'] as const;
 export type ActiveProviderId = typeof PROVIDERS[number];
+
+/** Where users create a Gemini API key (Gemini API provider). */
+export const GEMINI_KEY_URL = 'https://aistudio.google.com/apikey';
 
 /** Nombre del servidor MCP de Agents Code (herramienta `delegate`). */
 export const MCP_SERVER_NAME = 'agents-code';
@@ -11,8 +14,9 @@ export const MCP_SERVER_NAME = 'agents-code';
 export const PROVIDER_NAMES: Record<ProviderId, string> = {
   claude: 'Claude',
   codex: 'Codex',
-  agy: 'Gemini',
+  agy: 'Gemini (agy)',
   agy2: 'Gemini 2 (archived)',
+  gemini: 'Gemini API',
   vibe: 'Mistral',
   opencode: 'OpenCode',
 };
@@ -26,6 +30,14 @@ export interface ProviderConfig {
   setupDone: boolean;
   /** Auto-compaction threshold for Gemini (agy), e.g. "200K". */
   agyAutoCompact?: string;
+  /** Gemini API: whether an API key is available (the key itself never reaches the webview). */
+  geminiApiKeySet?: boolean;
+  /** Gemini API: last characters of the key, to recognise it. */
+  geminiApiKeyHint?: string;
+  /** Gemini API: where the key comes from. */
+  geminiApiKeySource?: 'settings' | 'env';
+  /** Write-only (webview → host): new Gemini API key; empty string removes it. */
+  geminiApiKey?: string;
 }
 
 /** Familia de un modo de permisos: decide el icono y si se pinta en rojo. */

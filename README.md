@@ -2,15 +2,16 @@
 
 An open-source VS Code extension that brings **multiple coding AIs into a single panel**: Markdown chat, cross-AI subagents, permission modes, effort levels, message queuing, `@` file mentions, `/` commands, and a context & quota ring.
 
-## Core principle: your subscriptions, not API keys
+## Supported AIs
 
-Agents Code **does not call pay-per-use APIs or store API keys**. It runs each provider's official CLI locally using the sessions you are already signed into:
+Agents Code runs each provider's official CLI locally using your existing subscriptions, and also supports **Gemini API** directly with a Google AI Studio API key (stored securely in VS Code's secret storage):
 
-| AI | CLI launched | Account / subscription |
+| AI | Backend | Account / auth |
 |---|---|---|
 | **Claude** | `claude` (Claude Code) | Claude subscription (Pro / Max) |
 | **OpenAI Codex** | `codex` | ChatGPT plan |
-| **Gemini** | `agy` (Antigravity CLI) | Google account |
+| **Gemini (agy)** | `agy` (Antigravity CLI) | Google account |
+| **Gemini API** | Google Gemini API (direct) | Gemini API key (`GEMINI_API_KEY` or Settings) |
 | **Mistral Vibe** | `vibe-acp` | Mistral account |
 | **OpenCode** | `opencode` (`opencode acp`) | Provider configured in OpenCode |
 
@@ -39,9 +40,9 @@ code --install-extension agents-code.vsix --force
 
 ## Adaptive setup
 
-The first time you open Agents Code, a welcome screen lets you choose **which AIs you have or want to use** (auto-detecting installed CLIs) and optionally set custom binary paths (`claude`, `codex`, `agy`, `vibe-acp`, `opencode`).
+The first time you open Agents Code, a welcome screen lets you choose **which AIs you have or want to use** (auto-detecting installed CLIs), optionally set custom binary paths (`claude`, `codex`, `agy`, `vibe-acp`, `opencode`), or paste a **Gemini API key** (stored in VS Code's secret storage).
 
-Only enabled AIs appear in the chat selector, quota panel, accounts view, and subagent delegation. You can update your enabled AIs and binary paths at any time from **Settings** (gear icon in the panel) or in VS Code settings (`agentsCode.*`).
+Only enabled AIs appear in the chat selector, quota panel, accounts view, and subagent delegation. You can update your enabled AIs, binary paths, and Gemini API key at any time from **Settings** (gear icon in the panel) or in VS Code settings (`agentsCode.*`).
 
 ## Key features
 

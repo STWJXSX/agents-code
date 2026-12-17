@@ -48,7 +48,7 @@ export interface ManagerHost {
 }
 
 /** Nombre de cada IA en la herramienta `delegate`. */
-const DELEGATE_NAMES: Record<ActiveProviderId, string> = { claude: 'claude', codex: 'codex', agy: 'gemini', vibe: 'mistral', opencode: 'opencode' };
+const DELEGATE_NAMES: Record<ActiveProviderId, string> = { claude: 'claude', codex: 'codex', agy: 'gemini', gemini: 'gemini-api', vibe: 'mistral', opencode: 'opencode' };
 /** Prefijo de los ids de permisos/preguntas de una sesión hija mostrados en la conversación principal. */
 const CHILD_PREFIX = 'child:';
 const QUOTA_WARN_LEVELS = [95, 80];
@@ -736,6 +736,14 @@ export class SessionManager {
         return;
       case 'save-config': {
         await this.host.saveProviderConfig?.(msg.config);
+        // Con otra API key, las sesiones de Gemini API se reabren (retoman el mismo historial).
+        if (msg.config.geminiApiKey !== undefined) {
+          for (const conv of this.conversations.values()) {
+            if (conv.settings.provider !== 'gemini' || conv.busy || !conv.session) continue;
+            conv.flushSave(this.store);
+            conv.closeSession();
+          }
+        }
         await this.detect();
         const cfg = this.providerConfig();
         this.host.post({ type: 'providers', providers: this.providers });

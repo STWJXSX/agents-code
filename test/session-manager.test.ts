@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AgentAdapter, Session, SessionHandlers } from '../src/adapters/types';
 import { HistoryStore } from '../src/history';
 import { SessionManager, type ManagerHost } from '../src/session-manager';
-import type { ContextInfo, HostToView, ModeInfo, ProviderId, UserMessage } from '../src/shared/protocol';
+import type { ActiveProviderId, ContextInfo, HostToView, ModeInfo, ProviderId, UserMessage } from '../src/shared/protocol';
 
 const MODES: ModeInfo[] = [
   { id: 'default', label: 'Ask', kind: 'ask' },
@@ -164,7 +164,7 @@ describe('SessionManager: cola de mensajes', () => {
     t.h.quota({ provider: 'claude', status: 'ok', windows: [{ id: 'five_hour', label: '5-hour session', utilization: 40 }] });
     const last = t.posted.filter((m) => m.type === 'quotas').at(-1);
     expect(last && last.type === 'quotas' && last.quotas.map((q) => [q.provider, q.status])).toEqual([
-      ['claude', 'ok'], ['codex', 'not-installed'], ['agy', 'not-installed'], ['vibe', 'not-installed'], ['opencode', 'not-installed'],
+      ['claude', 'ok'], ['codex', 'not-installed'], ['agy', 'not-installed'], ['gemini', 'not-installed'], ['vibe', 'not-installed'], ['opencode', 'not-installed'],
     ]);
     expect(t.host.saveQuota).toHaveBeenCalled();
   });
@@ -576,7 +576,7 @@ describe('SessionManager: contexto al retomar', () => {
   it('filtra cuotas y proveedor inicial según enabledProviders y actualiza al guardar configuración', async () => {
     const opencode = fakeProvider('opencode', false);
     const t = setup(true, true, undefined, [opencode.adapter]);
-    let cfg = { enabled: ['codex', 'opencode'] as ('claude' | 'codex' | 'agy' | 'vibe' | 'opencode')[], paths: {}, setupDone: true };
+    let cfg = { enabled: ['codex', 'opencode'] as ActiveProviderId[], paths: {}, setupDone: true };
     t.host.providerConfig = () => cfg;
     t.host.saveProviderConfig = (patch) => { cfg = { ...cfg, ...patch }; };
 
