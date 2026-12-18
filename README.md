@@ -1,10 +1,10 @@
 # Agents Code
 
-An open-source VS Code extension that brings **multiple coding AIs into a single panel**: Markdown chat, cross-AI subagents, permission modes, effort levels, message queuing, `@` file mentions, `/` commands, and a context & quota ring.
+An open-source VS Code extension that brings **multiple coding AIs into a single glassmorphic panel**: Markdown chat, split-pane conversations, cross-AI subagents, file change review (Undo / Keep / Diff), Skills manager, UI customization, EN/ES localization, permission modes, effort levels, message queuing, `@` file mentions, `/` commands, and a context & quota ring.
 
 ## Supported AIs
 
-Agents Code runs each provider's official CLI locally using your existing subscriptions, and also supports **Gemini API** directly with a Google AI Studio API key (stored securely in VS Code's secret storage):
+Agents Code runs official local CLIs using your existing subscriptions, plus direct API providers (**Gemini API** and any **OpenAI-Compatible** endpoint) with keys stored securely in VS Code's secret storage:
 
 | AI | Backend | Account / auth |
 |---|---|---|
@@ -12,6 +12,9 @@ Agents Code runs each provider's official CLI locally using your existing subscr
 | **OpenAI Codex** | `codex` | ChatGPT plan |
 | **Gemini (agy)** | `agy` (Antigravity CLI) | Google account |
 | **Gemini API** | Google Gemini API (direct) | Gemini API key (`GEMINI_API_KEY` or Settings) |
+| **Gemini CLI** | `gemini` (`@google/gemini-cli`) | Google account (Code Assist / OAuth) |
+| **Qwen Code** | `qwen` (`@qwen-code/qwen-code`) | Qwen account (OAuth) |
+| **OpenAI-Compatible** | OpenRouter, Groq, Ollama, LM Studio, etc. | Base URL + optional API key |
 | **Mistral Vibe** | `vibe-acp` | Mistral account |
 | **OpenCode** | `opencode` (`opencode acp`) | Provider configured in OpenCode |
 
@@ -40,17 +43,20 @@ code --install-extension agents-code.vsix --force
 
 ## Adaptive setup
 
-The first time you open Agents Code, a welcome screen lets you choose **which AIs you have or want to use** (auto-detecting installed CLIs), optionally set custom binary paths (`claude`, `codex`, `agy`, `vibe-acp`, `opencode`), or paste a **Gemini API key** (stored in VS Code's secret storage).
+The first time you open Agents Code, a welcome screen lets you choose **which AIs you have or want to use** (auto-detecting installed CLIs), optionally set custom binary paths, or configure API keys (**Gemini API** / **OpenAI-Compatible**).
 
-Only enabled AIs appear in the chat selector, quota panel, accounts view, and subagent delegation. You can update your enabled AIs, binary paths, and Gemini API key at any time from **Settings** (gear icon in the panel) or in VS Code settings (`agentsCode.*`).
+Only enabled AIs appear in the chat selector, quota panel, accounts view, Skills toggles, and subagent delegation. You can update your enabled AIs, paths, presets, and API keys at any time from **Settings** or in VS Code settings (`agentsCode.*`).
 
 ## Key features
 
+- **File changes review bar:** automatically tracks files added, modified, or deleted by any AI in a conversation, letting you open diffs in VS Code, **Undo**, or **Keep** per file or all at once (can be toggled off in **Settings → Appearance & UI**).
+- **Skills manager:** manage `SKILL.md` skills per AI from the top bar, including a 1-click catalog of popular skills (such as **Caveman** with **Lite / Full / Ultra** intensity selector).
+- **Full UI customization:** customize style (`Apple Glass`, `Frosted`, `Minimal`, `Solid`), UI size, text size, corner radius, chat width, glass blur, ambient glow, and accent color in **Settings**.
+- **Multi-language (EN / ES):** automatic language detection or manual selection between **English** and **Español** (extensible in `webview/src/locales/`).
 - **Seamless AI switching:** switch providers from the selector at any time, even mid-turn. If you hit a usage limit, pick another available AI and keep going—the next request carries over your conversation history and supported attachments.
 - **Cross-AI subagents:** any enabled AI can delegate tasks to another AI in the foreground or background, notifying you when finished.
-- **Context & quotas:** click the context ring to inspect context usage and quotas for your enabled AIs.
+- **Context & quotas:** click the context ring to inspect context usage, daily API token usage, and subscription quotas for your enabled AIs.
 - **Queue, interrupt, and edit:** use **Stop and send** (`Ctrl/Cmd+Enter`) to interrupt and send immediately, or edit a sent message to branch the conversation while keeping the original in history.
-- **Accounts:** open **Settings → Accounts** to view or sign in to supported providers.
 
 ## Development
 
