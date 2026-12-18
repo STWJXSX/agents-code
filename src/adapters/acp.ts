@@ -74,6 +74,28 @@ export const OPENCODE_SPEC: AcpAgentSpec = {
   versionArgs: true,
 };
 
+export const GEMINI_CLI_SPEC: AcpAgentSpec = {
+  id: 'geminicli',
+  name: PROVIDER_NAMES.geminicli,
+  bin: 'gemini',
+  args: ['--experimental-acp'],
+  bypassArgs: ['--yolo'],
+  installHint: 'npm install -g @google/gemini-cli',
+  loginHint: 'Run `gemini` once in a terminal to sign in with your Google account.',
+  versionArgs: true,
+};
+
+export const QWEN_SPEC: AcpAgentSpec = {
+  id: 'qwen',
+  name: PROVIDER_NAMES.qwen,
+  bin: 'qwen',
+  args: ['--acp'],
+  bypassArgs: ['--yolo'],
+  installHint: 'npm install -g @qwen-code/qwen-code',
+  loginHint: 'Run `qwen` once in a terminal to sign in with your Qwen account.',
+  versionArgs: true,
+};
+
 export type StreamFactory = (
   bin: string,
   args: string[],

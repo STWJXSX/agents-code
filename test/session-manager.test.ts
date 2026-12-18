@@ -164,7 +164,7 @@ describe('SessionManager: cola de mensajes', () => {
     t.h.quota({ provider: 'claude', status: 'ok', windows: [{ id: 'five_hour', label: '5-hour session', utilization: 40 }] });
     const last = t.posted.filter((m) => m.type === 'quotas').at(-1);
     expect(last && last.type === 'quotas' && last.quotas.map((q) => [q.provider, q.status])).toEqual([
-      ['claude', 'ok'], ['codex', 'not-installed'], ['agy', 'not-installed'], ['gemini', 'not-installed'], ['vibe', 'not-installed'], ['opencode', 'not-installed'],
+      ['claude', 'ok'], ['codex', 'not-installed'], ['agy', 'not-installed'], ['gemini', 'not-installed'], ['geminicli', 'not-installed'], ['qwen', 'not-installed'], ['openai', 'not-installed'], ['vibe', 'not-installed'], ['opencode', 'not-installed'],
     ]);
     expect(t.host.saveQuota).toHaveBeenCalled();
   });

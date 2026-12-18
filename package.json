@@ -144,6 +144,9 @@
               "codex",
               "agy",
               "gemini",
+              "geminicli",
+              "qwen",
+              "openai",
               "vibe",
               "opencode"
             ]
@@ -184,6 +187,26 @@
           "type": "string",
           "default": "",
           "description": "Path to the opencode binary. Empty = PATH or ~/.opencode/bin."
+        },
+        "agentsCode.geminiCliPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the gemini binary (@google/gemini-cli). Empty = PATH."
+        },
+        "agentsCode.qwenPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the qwen binary (@qwen-code/qwen-code). Empty = PATH."
+        },
+        "agentsCode.openaiBaseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Base URL for OpenAI-compatible APIs (e.g. https://openrouter.ai/api/v1, https://api.groq.com/openai/v1, http://localhost:11434/v1)."
+        },
+        "agentsCode.openaiModel": {
+          "type": "string",
+          "default": "",
+          "description": "Optional default model ID for the OpenAI-compatible API (e.g. deepseek/deepseek-r1:free or qwen2.5-coder:14b)."
         }
       }
     }

@@ -11,6 +11,9 @@ export const SKILL_DIRS: Record<ActiveProviderId, string> = {
   codex: path.join(HOME, '.codex', 'skills'),
   agy: path.join(HOME, '.gemini', 'antigravity-cli', 'skills'),
   gemini: path.join(HOME, '.gemini', 'skills'),
+  geminicli: path.join(HOME, '.gemini', 'cli-skills'),
+  qwen: path.join(HOME, '.qwen', 'skills'),
+  openai: path.join(HOME, '.agents', 'openai-skills'),
   vibe: path.join(HOME, '.vibe', 'skills'),
   opencode: path.join(HOME, '.config', 'opencode', 'skills'),
 };

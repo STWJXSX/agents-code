@@ -105,6 +105,18 @@ const d: Dict = {
   'Continue': 'Continuar',
   'Google Antigravity CLI (Google account)': 'Google Antigravity CLI (cuenta de Google)',
   'Google Gemini API (API key)': 'Google Gemini API (clave API)',
+  'Google Gemini CLI (Code Assist / OAuth)': 'Google Gemini CLI (Code Assist / OAuth)',
+  'Qwen Code CLI (ACP)': 'Qwen Code CLI (ACP)',
+  'OpenRouter, Groq, Ollama, LM Studio…': 'OpenRouter, Groq, Ollama, LM Studio…',
+  'Configured': 'Configurado',
+  'Not configured': 'Sin configurar',
+  'Base URL': 'URL base',
+  ' (from env)': ' (desde variable de entorno)',
+  'API key (optional for Ollama / LM Studio)': 'Clave API (opcional para Ollama / LM Studio)',
+  'Remove API key': 'Eliminar clave API',
+  'Default model (optional)': 'Modelo por defecto (opcional)',
+  'Default model ID (optional, e.g. deepseek/deepseek-r1:free)': 'ID del modelo por defecto (opcional, p. ej. deepseek/deepseek-r1:free)',
+  'Works with any OpenAI-compatible API: OpenRouter, Groq, Cerebras, DeepSeek, Ollama or LM Studio.': 'Funciona con cualquier API compatible con OpenAI: OpenRouter, Groq, Cerebras, DeepSeek, Ollama o LM Studio.',
 };
 
 export default d;

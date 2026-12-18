@@ -135,6 +135,9 @@ export const PROVIDER_COLORS: Record<string, string> = {
   agy: '#4c8df6',
   agy2: '#9b7cf6',
   gemini: '#1fa59b',
+  geminicli: '#4285f4',
+  qwen: '#615ced',
+  openai: '#10a37f',
   vibe: '#e8590c',
   opencode: '#8b5cf6',
 };
@@ -144,6 +147,9 @@ export const PROVIDER_META: Record<ActiveProviderId, { subtitle: string; bin: st
   codex: { subtitle: 'OpenAI Codex CLI', bin: 'codex' },
   agy: { subtitle: 'Google Antigravity CLI (Google account)', bin: 'agy' },
   gemini: { subtitle: 'Google Gemini API (API key)', bin: '' },
+  geminicli: { subtitle: 'Google Gemini CLI (Code Assist / OAuth)', bin: 'gemini' },
+  qwen: { subtitle: 'Qwen Code CLI (ACP)', bin: 'qwen' },
+  openai: { subtitle: 'OpenRouter, Groq, Ollama, LM Studio…', bin: '' },
   vibe: { subtitle: 'Mistral Vibe ACP', bin: 'vibe-acp' },
   opencode: { subtitle: 'OpenCode CLI (ACP)', bin: 'opencode' },
 };

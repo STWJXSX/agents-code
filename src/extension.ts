@@ -1,9 +1,10 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { AcpAdapter, AGY_SPEC, OPENCODE_SPEC, VIBE_SPEC } from './adapters/acp';
+import { AcpAdapter, AGY_SPEC, GEMINI_CLI_SPEC, OPENCODE_SPEC, QWEN_SPEC, VIBE_SPEC } from './adapters/acp';
 import { ClaudeAdapter } from './adapters/claude';
 import { CodexAdapter } from './adapters/codex';
 import { GeminiApiAdapter } from './adapters/gemini-api';
+import { OpenAiCompatAdapter } from './adapters/openai-compat';
 import type { AdapterCache, AgentAdapter } from './adapters/types';
 import { McpServer } from './delegate/mcp-server';
 import { HistoryStore } from './history';
@@ -16,11 +17,14 @@ const PATH_KEYS: Partial<Record<ActiveProviderId, string>> = {
   claude: 'claudePath',
   codex: 'codexPath',
   agy: 'agyPath',
+  geminicli: 'geminiCliPath',
+  qwen: 'qwenPath',
   vibe: 'vibePath',
   opencode: 'opencodePath',
 };
 
 const GEMINI_SECRET = 'agentsCode.geminiApiKey';
+const OPENAI_SECRET = 'agentsCode.openaiApiKey';
 
 const DEFAULTS: SessionSettings = {
   provider: 'claude',
@@ -43,12 +47,16 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     const compact = cfg().get<string>('agyAutoCompact')?.trim();
     return compact ? { AGY_CLI_AUTO_COMPACT_OVERRIDE: compact } : undefined;
   };
-  // La API key de Gemini se guarda en el almacén de secretos de VS Code, nunca en settings.json.
+  // Las API keys se guardan en el almacén de secretos de VS Code, nunca en settings.json.
   let geminiKey = (await ctx.secrets.get(GEMINI_SECRET))?.trim() || '';
   const envGeminiKey = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
   const getGeminiKey = () => geminiKey || envGeminiKey() || undefined;
+  let openaiKey = (await ctx.secrets.get(OPENAI_SECRET))?.trim() || '';
+  const envOpenaiKey = () => (process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY || '').trim();
+  const getOpenaiKey = () => openaiKey || envOpenaiKey() || undefined;
   ctx.subscriptions.push(ctx.secrets.onDidChange(async (e) => {
     if (e.key === GEMINI_SECRET) geminiKey = (await ctx.secrets.get(GEMINI_SECRET))?.trim() || '';
+    if (e.key === OPENAI_SECRET) openaiKey = (await ctx.secrets.get(OPENAI_SECRET))?.trim() || '';
   }));
 
   const adapters = new Map<ProviderId, AgentAdapter>([
@@ -56,6 +64,14 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     ['codex', new CodexAdapter(() => cfg().get<string>('codexPath') || undefined)],
     ['agy', new AcpAdapter(AGY_SPEC, agyPath, undefined, agyEnv)],
     ['gemini', new GeminiApiAdapter({ getKey: getGeminiKey, storageDir: () => ctx.globalStorageUri.fsPath })],
+    ['geminicli', new AcpAdapter(GEMINI_CLI_SPEC, () => cfg().get<string>('geminiCliPath') || undefined)],
+    ['qwen', new AcpAdapter(QWEN_SPEC, () => cfg().get<string>('qwenPath') || undefined)],
+    ['openai', new OpenAiCompatAdapter({
+      getBaseUrl: () => cfg().get<string>('openaiBaseUrl') || undefined,
+      getKey: getOpenaiKey,
+      getDefaultModel: () => cfg().get<string>('openaiModel') || undefined,
+      storageDir: () => ctx.globalStorageUri.fsPath,
+    })],
     ['vibe', new AcpAdapter(VIBE_SPEC, () => cfg().get<string>('vibePath') || undefined)],
     ['opencode', new AcpAdapter(OPENCODE_SPEC, () => cfg().get<string>('opencodePath') || undefined)],
   ]);
@@ -182,6 +198,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
         if (val) paths[id] = val;
       }
       const activeKey = getGeminiKey();
+      const activeOpenaiKey = getOpenaiKey();
       return {
         enabled,
         paths,
@@ -190,6 +207,11 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
         geminiApiKeySet: !!activeKey,
         geminiApiKeyHint: activeKey ? activeKey.slice(-4) : undefined,
         geminiApiKeySource: geminiKey ? 'settings' : activeKey ? 'env' : undefined,
+        openaiBaseUrl: c.get<string>('openaiBaseUrl')?.trim() ?? '',
+        openaiModel: c.get<string>('openaiModel')?.trim() ?? '',
+        openaiApiKeySet: !!activeOpenaiKey,
+        openaiApiKeyHint: activeOpenaiKey ? activeOpenaiKey.slice(-4) : undefined,
+        openaiApiKeySource: openaiKey ? 'settings' : activeOpenaiKey ? 'env' : undefined,
       };
     },
     saveProviderConfig: async (patch) => {
@@ -215,6 +237,18 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
         if (key) await ctx.secrets.store(GEMINI_SECRET, key);
         else await ctx.secrets.delete(GEMINI_SECRET);
         geminiKey = key;
+      }
+      if (patch.openaiApiKey !== undefined) {
+        const key = patch.openaiApiKey.trim();
+        if (key) await ctx.secrets.store(OPENAI_SECRET, key);
+        else await ctx.secrets.delete(OPENAI_SECRET);
+        openaiKey = key;
+      }
+      if (patch.openaiBaseUrl !== undefined) {
+        await c.update('openaiBaseUrl', patch.openaiBaseUrl.trim(), vscode.ConfigurationTarget.Global);
+      }
+      if (patch.openaiModel !== undefined) {
+        await c.update('openaiModel', patch.openaiModel.trim(), vscode.ConfigurationTarget.Global);
       }
       if (patch.agyAutoCompact !== undefined) {
         await c.update('agyAutoCompact', patch.agyAutoCompact.trim(), vscode.ConfigurationTarget.Global);

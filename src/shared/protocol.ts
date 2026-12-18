@@ -1,8 +1,8 @@
 // Tipos compartidos entre el host de la extensión y la webview.
 // Este archivo no puede importar nada de Node ni de VS Code.
 
-export type ProviderId = 'claude' | 'codex' | 'agy' | 'agy2' | 'gemini' | 'vibe' | 'opencode';
-export const PROVIDERS = ['claude', 'codex', 'agy', 'gemini', 'vibe', 'opencode'] as const;
+export type ProviderId = 'claude' | 'codex' | 'agy' | 'agy2' | 'gemini' | 'geminicli' | 'qwen' | 'openai' | 'vibe' | 'opencode';
+export const PROVIDERS = ['claude', 'codex', 'agy', 'gemini', 'geminicli', 'qwen', 'openai', 'vibe', 'opencode'] as const;
 export type ActiveProviderId = typeof PROVIDERS[number];
 
 /** Where users create a Gemini API key (Gemini API provider). */
@@ -17,6 +17,9 @@ export const PROVIDER_NAMES: Record<ProviderId, string> = {
   agy: 'Gemini (agy)',
   agy2: 'Gemini 2 (archived)',
   gemini: 'Gemini API',
+  geminicli: 'Gemini CLI',
+  qwen: 'Qwen Code',
+  openai: 'OpenAI-Compatible',
   vibe: 'Mistral',
   opencode: 'OpenCode',
 };
@@ -38,6 +41,16 @@ export interface ProviderConfig {
   geminiApiKeySource?: 'settings' | 'env';
   /** Write-only (webview → host): new Gemini API key; empty string removes it. */
   geminiApiKey?: string;
+  /** Custom OpenAI-compatible API: base URL (e.g. https://openrouter.ai/api/v1 or http://localhost:11434/v1). */
+  openaiBaseUrl?: string;
+  /** Custom OpenAI-compatible API: optional default/custom model ID. */
+  openaiModel?: string;
+  /** Custom OpenAI-compatible API: whether an API key is set. */
+  openaiApiKeySet?: boolean;
+  openaiApiKeyHint?: string;
+  openaiApiKeySource?: 'settings' | 'env';
+  /** Write-only (webview → host): new OpenAI-compatible API key; empty string removes it. */
+  openaiApiKey?: string;
 }
 
 /** Familia de un modo de permisos: decide el icono y si se pinta en rojo. */

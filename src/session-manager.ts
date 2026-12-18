@@ -51,7 +51,9 @@ export interface ManagerHost {
 }
 
 /** Nombre de cada IA en la herramienta `delegate`. */
-const DELEGATE_NAMES: Record<ActiveProviderId, string> = { claude: 'claude', codex: 'codex', agy: 'gemini', gemini: 'gemini-api', vibe: 'mistral', opencode: 'opencode' };
+const DELEGATE_NAMES: Record<ActiveProviderId, string> = {
+  claude: 'claude', codex: 'codex', agy: 'gemini', gemini: 'gemini-api', geminicli: 'gemini-cli', qwen: 'qwen', openai: 'openai', vibe: 'mistral', opencode: 'opencode',
+};
 /** Prefijo de los ids de permisos/preguntas de una sesión hija mostrados en la conversación principal. */
 const CHILD_PREFIX = 'child:';
 const QUOTA_WARN_LEVELS = [95, 80];

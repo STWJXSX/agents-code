@@ -14,6 +14,9 @@
   let draftPaths = $state<Partial<Record<ActiveProviderId, string>>>({});
   let draftAutoCompact = $state('');
   let draftGeminiKey = $state('');
+  let draftOpenaiBaseUrl = $state('');
+  let draftOpenaiModel = $state('');
+  let draftOpenaiKey = $state('');
   let dirty = $state(false);
 
   $effect(() => {
@@ -22,6 +25,9 @@
     draftPaths = next;
     draftAutoCompact = app.config.agyAutoCompact ?? '';
     draftGeminiKey = '';
+    draftOpenaiBaseUrl = app.config.openaiBaseUrl ?? '';
+    draftOpenaiModel = app.config.openaiModel ?? '';
+    draftOpenaiKey = '';
     dirty = false;
   });
 
@@ -45,11 +51,15 @@
       config: {
         paths: clean,
         agyAutoCompact: draftAutoCompact.trim(),
+        openaiBaseUrl: draftOpenaiBaseUrl.trim(),
+        openaiModel: draftOpenaiModel.trim(),
         ...(draftGeminiKey.trim() ? { geminiApiKey: draftGeminiKey.trim() } : {}),
+        ...(draftOpenaiKey.trim() ? { openaiApiKey: draftOpenaiKey.trim() } : {}),
         setupDone: true,
       },
     });
     draftGeminiKey = '';
+    draftOpenaiKey = '';
     dirty = false;
   }
 
@@ -57,11 +67,28 @@
     post({ type: 'save-config', config: { geminiApiKey: '' } });
   }
 
+  function removeOpenaiKey() {
+    post({ type: 'save-config', config: { openaiApiKey: '' } });
+  }
+
   function keyLabel() {
     const c = app.config;
     if (!c.geminiApiKeySet) return t('No API key');
     return t('API key ••••{hint}', { hint: c.geminiApiKeyHint ?? '' }) + (c.geminiApiKeySource === 'env' ? t(' (from GEMINI_API_KEY)') : '');
   }
+
+  function openaiKeyLabel() {
+    const c = app.config;
+    if (!c.openaiApiKeySet) return t('No API key');
+    return t('API key ••••{hint}', { hint: c.openaiApiKeyHint ?? '' }) + (c.openaiApiKeySource === 'env' ? t(' (from env)') : '');
+  }
+
+  const OPENAI_PRESETS = [
+    { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1' },
+    { label: 'Groq', url: 'https://api.groq.com/openai/v1' },
+    { label: 'Ollama', url: 'http://localhost:11434/v1' },
+    { label: 'LM Studio', url: 'http://localhost:1234/v1' },
+  ];
 
   function isCommand(s?: string) {
     return !!s && /^(curl|npm|pipx|uv|brew)\b/.test(s);
@@ -312,16 +339,18 @@
             <span class="plogo"><ProviderLogo id={provider} size={20} /></span>
             <span class="pname">{PROVIDER_NAMES[provider]}</span>
           </label>
-          <span class="badge" class:ok={status?.installed} class:warn={provider === 'gemini' && status?.loggedIn === false}>
+          <span class="badge" class:ok={status?.installed} class:warn={(provider === 'gemini' || provider === 'openai') && status?.loggedIn === false}>
             {#if provider === 'gemini'}
               {status?.loggedIn === false ? t('Invalid key') : status?.installed ? t('API key set') : t('No API key')}
+            {:else if provider === 'openai'}
+              {status?.installed ? (status.version || t('Configured')) : t('Not configured')}
             {:else if status?.installed}
               {status.version ? `v${status.version}` : t('Installed')}
             {:else}
               {t('Not found')}
             {/if}
           </span>
-          {#if provider !== 'gemini' && !status?.installed && isCommand(status?.installHint)}
+          {#if provider !== 'gemini' && provider !== 'openai' && !status?.installed && isCommand(status?.installHint)}
             <button type="button" class="btn small" onclick={() => post({ type: 'install', provider })}>{t('Install')}</button>
           {/if}
         </div>
@@ -346,6 +375,62 @@
           </div>
           <p class="key-hint">
             {t("Stored securely in VS Code's secret storage. Get a free key at ")}<a href={GEMINI_KEY_URL}>Google AI Studio</a>.
+          </p>
+        {:else if provider === 'openai'}
+          <div class="presets">
+            {#each OPENAI_PRESETS as pr (pr.label)}
+              <button
+                type="button"
+                class="preset-pill"
+                class:on={draftOpenaiBaseUrl.trim().replace(/\/+$/, '') === pr.url}
+                onclick={() => { draftOpenaiBaseUrl = pr.url; dirty = true; }}
+              >{pr.label}</button>
+            {/each}
+          </div>
+          <div class="path-row">
+            <input
+              type="text"
+              class="path-input"
+              spellcheck="false"
+              aria-label={t('Base URL')}
+              placeholder="https://openrouter.ai/api/v1"
+              bind:value={draftOpenaiBaseUrl}
+              oninput={() => (dirty = true)}
+              onkeydown={(e) => { if (e.key === 'Enter') savePaths(); }}
+            />
+          </div>
+          <div class="path-row">
+            <input
+              type="password"
+              class="path-input"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label={t('API key')}
+              placeholder={app.config.openaiApiKeySet ? t('{label} — paste a new key to replace it', { label: openaiKeyLabel() }) : t('API key (optional for Ollama / LM Studio)')}
+              bind:value={draftOpenaiKey}
+              oninput={() => (dirty = true)}
+              onkeydown={(e) => { if (e.key === 'Enter') savePaths(); }}
+            />
+            {#if app.config.openaiApiKeySource === 'settings'}
+              <button type="button" class="icon-btn" title={t('Remove the saved API key')} aria-label={t('Remove API key')} onclick={removeOpenaiKey}>
+                <Icon name="trash" size={17} />
+              </button>
+            {/if}
+          </div>
+          <div class="path-row">
+            <input
+              type="text"
+              class="path-input"
+              spellcheck="false"
+              aria-label={t('Default model (optional)')}
+              placeholder={t('Default model ID (optional, e.g. deepseek/deepseek-r1:free)')}
+              bind:value={draftOpenaiModel}
+              oninput={() => (dirty = true)}
+              onkeydown={(e) => { if (e.key === 'Enter') savePaths(); }}
+            />
+          </div>
+          <p class="key-hint">
+            {t('Works with any OpenAI-compatible API: OpenRouter, Groq, Cerebras, DeepSeek, Ollama or LM Studio.')}
           </p>
         {:else}
         <div class="path-row">
@@ -406,7 +491,10 @@
           <strong>{PROVIDER_NAMES[provider]}</strong>
           <span class="status">
             {#if provider === 'gemini'}{keyLabel()}
+            {:else if provider === 'openai'}{app.config.openaiBaseUrl || t('Not configured')}
             {:else if !installed}{t('Not installed')}
+            {:else if provider === 'geminicli'}{t('Managed via CLI (')}<code>gemini</code>)
+            {:else if provider === 'qwen'}{t('Managed via CLI (')}<code>qwen</code>)
             {:else if provider === 'opencode'}{t('Managed via CLI (')}<code>opencode auth login</code>)
             {:else if state?.pending === 'sign-in'}{t('Waiting for sign-in…')}
             {:else if state?.pending === 'sign-out'}{t('Signing out…')}
@@ -490,6 +578,14 @@
   .provider-top > .btn { order: 2; }
   .key-hint { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
   .key-hint a { color: var(--vscode-textLink-foreground, var(--accent)); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .preset-pill {
+    height: 26px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+    border: 1px solid var(--glass-border); background: var(--surface); color: var(--muted);
+    transition: all 0.14s;
+  }
+  .preset-pill:hover { color: var(--fg); background: var(--hover); }
+  .preset-pill.on { color: var(--fg); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 
   .path-row { display: flex; align-items: center; gap: 6px; }
   .path-input {

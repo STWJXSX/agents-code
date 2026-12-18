@@ -417,7 +417,7 @@ describe('webview', () => {
       type: 'save-config',
       config: {
         enabled: ['claude', 'opencode'],
-        paths: { claude: '', codex: '', agy: '', vibe: '', opencode: '~/.opencode/bin/opencode' },
+        paths: { claude: '', codex: '', agy: '', geminicli: '', qwen: '', openai: '', vibe: '', opencode: '~/.opencode/bin/opencode' },
         setupDone: true,
       },
     });
