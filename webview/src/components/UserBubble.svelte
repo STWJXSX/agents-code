@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { TranscriptItem } from '@shared/protocol';
+  import { t } from '../lib/i18n.svelte';
   import Icon from './Icon.svelte';
 
   let { item, onSave }: {
@@ -43,46 +44,48 @@
 
 <div class="bubble">
   {#if onSave && !editing}
-    <button class="edit-button" type="button" aria-label="Edit message" title="Edit message" onclick={startEdit}>
+    <button class="edit-button" type="button" aria-label={t('Edit message')} title={t('Edit message')} onclick={startEdit}>
       <Icon name="pencil" size={14} />
     </button>
   {/if}
   {#if item.images.length}
     <div class="imgs">
       {#each item.images as img, i (i)}
-        <img src="data:{img.mediaType};base64,{img.data}" alt={img.name ?? 'Attached image'} />
+        <img src="data:{img.mediaType};base64,{img.data}" alt={img.name ?? t('Attached image')} />
       {/each}
     </div>
   {/if}
   {#if editing}
-    <textarea bind:this={editor} bind:value={draft} aria-label="Edit message text" rows="4" onkeydown={editKeydown}></textarea>
+    <textarea bind:this={editor} bind:value={draft} aria-label={t('Edit message text')} rows="4" onkeydown={editKeydown}></textarea>
     <div class="edit-actions">
-      <span>Starts a new chat from this message. The original stays in History.</span>
-      <button type="button" class="btn" onclick={() => (editing = false)}>Cancel</button>
-      <button type="button" class="btn primary" disabled={!canSave} onclick={save}>Save and send</button>
+      <span>{t('Starts a new chat from this message. The original stays in History.')}</span>
+      <button type="button" class="btn" onclick={() => (editing = false)}>{t('Cancel')}</button>
+      <button type="button" class="btn primary" disabled={!canSave} onclick={save}>{t('Save and send')}</button>
     </div>
   {:else if item.text}
     <div class="text" class:clamp={long && !expanded}>{item.text}</div>
     {#if long}
-      <button type="button" class="more" onclick={() => (expanded = !expanded)}>{expanded ? 'Show less' : 'Show more'}</button>
+      <button type="button" class="more" onclick={() => (expanded = !expanded)}>{expanded ? t('Show less') : t('Show more')}</button>
     {/if}
   {/if}
 </div>
 
 <style>
   .bubble {
-    padding: 8px 12px;
-    border-radius: var(--radius);
-    background: var(--vscode-input-background, var(--surface-2));
-    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border-radius: var(--radius-bubble, 18px);
+    background: var(--glass);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 1px 0 var(--glass-hi) inset;
     animation: appear 0.16s var(--ease);
   }
   .edit-button {
     float: right;
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
     margin: -2px -5px 0 6px;
     border-radius: var(--radius-sm);
     color: var(--muted);

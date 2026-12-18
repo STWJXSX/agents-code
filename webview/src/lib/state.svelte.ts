@@ -1,6 +1,6 @@
 import type {
   AccountState, ActiveProviderId, Capabilities, ContextInfo, ConversationMeta, HistoryResult, HostToView, ModelInfo, ProviderConfig, ProviderStatus,
-  QueuedMessage, QuotaInfo, SessionSettings, SlashCommand, TaskInfo, TranscriptItem,
+  QueuedMessage, QuotaInfo, SessionSettings, SkillInfo, SlashCommand, TaskInfo, TranscriptItem,
 } from '@shared/protocol';
 import { PROVIDERS } from '@shared/protocol';
 import { applyEvent } from '@shared/transcript';
@@ -31,8 +31,10 @@ export function createApp() {
     currentProject: '',
     accent: '',
     historyOpen: false,
+    skillsOpen: false,
     settingsOpen: false,
     accounts: [] as AccountState[],
+    skills: [] as SkillInfo[],
     contextOpen: false,
     quotas: [] as QuotaInfo[],
     quotasLoading: false,
@@ -108,6 +110,9 @@ export function receive(app: ReturnType<typeof createApp>, msg: HostToView): voi
       return;
     case 'tasks':
       app.tasks = msg.tasks;
+      return;
+    case 'skills':
+      app.skills = msg.skills;
       return;
     case 'files':
       if (msg.requestId === app.filesRequest) app.files = msg.files;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n.svelte';
   import Icon from './Icon.svelte';
 
   let { text, live = false }: { text: string; live?: boolean } = $props();
@@ -8,7 +9,7 @@
 <div class="thinking">
   <button type="button" class="row" aria-expanded={open} onclick={() => (open = !open)}>
     <Icon name="bulb" size={14} />
-    <span class:shimmer={live}>{live ? 'Thinking…' : 'Thinking'}</span>
+    <span class:shimmer={live}>{live ? t('Thinking…') : t('Thinking')}</span>
     <Icon name="chevron-right" size={12} class="chev {open ? 'rot' : ''}" />
   </button>
   {#if open}

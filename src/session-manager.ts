@@ -10,6 +10,7 @@ import type {
 } from './shared/protocol';
 import { NO_CAPABILITIES, PROVIDER_NAMES, PROVIDERS } from './shared/protocol';
 import { applyEvent, isDelegateTool, toolSummary } from './shared/transcript';
+import { deleteSkill, listSkills, saveSkill, toggleSkillProvider } from './skills';
 
 export interface ManagerHost {
   post(msg: HostToView): void;
@@ -776,6 +777,18 @@ export class SessionManager {
         return;
       case 'open-vscode-settings':
         this.host.openSettings?.();
+        return;
+      case 'skills-list':
+        this.host.post({ type: 'skills', skills: await listSkills() });
+        return;
+      case 'skill-save':
+        this.host.post({ type: 'skills', skills: await saveSkill(msg) });
+        return;
+      case 'skill-toggle':
+        this.host.post({ type: 'skills', skills: await toggleSkillProvider(msg.id, msg.provider, msg.enabled) });
+        return;
+      case 'skill-delete':
+        this.host.post({ type: 'skills', skills: await deleteSkill(msg.id) });
         return;
       case 'edit-message':
         if (msg.conversationId === c.meta.id) this.editMessage(pane, c, msg.id, msg.text);

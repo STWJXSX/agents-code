@@ -5,6 +5,8 @@
     hint?: string;
     icon?: string;
     color?: string;
+    /** Logo oficial de la IA (id de proveedor). */
+    logo?: string;
     danger?: boolean;
     disabled?: boolean;
     checked?: boolean;
@@ -19,6 +21,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Icon from './Icon.svelte';
+  import ProviderLogo from './ProviderLogo.svelte';
 
   let {
     items,
@@ -107,8 +110,9 @@
       onclick={() => pick(it)}
       onmouseenter={() => { if (!it.disabled) active = i; }}
     >
-      {#if it.color}<span class="dot" style:background={it.color}></span>
-      {:else if it.icon}<Icon name={it.icon} size={14} />{/if}
+      {#if it.logo}<ProviderLogo id={it.logo} size={18} />
+      {:else if it.color}<span class="dot" style:background={it.color}></span>
+      {:else if it.icon}<Icon name={it.icon} size={17} />{/if}
       <span class="text">
         <span class="label">{it.label}</span>
         {#if it.hint}<span class="hint">{it.hint}</span>{/if}
@@ -126,16 +130,18 @@
   .menu {
     position: absolute;
     z-index: 50;
-    min-width: 190px;
+    min-width: 220px;
     max-width: min(300px, calc(100vw - 24px));
     max-height: min(360px, 60vh);
     overflow-y: auto;
-    padding: 5px;
-    border-radius: var(--radius);
-    background: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--glass-strong);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
     color: var(--vscode-menu-foreground, var(--fg));
-    border: 1px solid var(--vscode-menu-border, var(--border-strong));
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow);
     animation: appear 0.12s var(--ease);
   }
   .up { bottom: calc(100% + 6px); }
@@ -166,8 +172,8 @@
     align-items: center;
     gap: 9px;
     width: 100%;
-    padding: 6px 9px;
-    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    border-radius: 10px;
     text-align: left;
     color: inherit;
   }

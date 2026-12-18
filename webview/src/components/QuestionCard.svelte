@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getChat } from '../lib/state.svelte';
+  import { t } from '../lib/i18n.svelte';
   import type { TranscriptItem } from '@shared/protocol';
   import Icon from './Icon.svelte';
 
@@ -32,7 +33,7 @@
 </script>
 
 {#if item.answers === undefined}
-  <div class="card" role="group" aria-label="Question from the AI">
+  <div class="card" role="group" aria-label={t('Question from the AI')}>
     {#each item.questions as q (q.question)}
       <fieldset>
         <legend><span class="tag">{q.header}</span>{q.question}</legend>
@@ -46,7 +47,7 @@
           {/each}
           <input
             class="other"
-            placeholder="Other answer…"
+            placeholder={t('Other answer…')}
             value={other[q.question] ?? ''}
             oninput={(e) => {
               other[q.question] = e.currentTarget.value;
@@ -58,8 +59,8 @@
       </fieldset>
     {/each}
     <div class="actions">
-      <button type="button" class="btn primary" disabled={!complete} onclick={submit}>Answer</button>
-      <button type="button" class="btn" onclick={() => post({ type: 'answer', id: item.id, answers: null })}>Skip</button>
+      <button type="button" class="btn primary" disabled={!complete} onclick={submit}>{t('Answer')}</button>
+      <button type="button" class="btn" onclick={() => post({ type: 'answer', id: item.id, answers: null })}>{t('Skip')}</button>
     </div>
   </div>
 {:else}
@@ -68,7 +69,7 @@
     {#if item.answers}
       <span>{Object.values(item.answers).join(' · ')}</span>
     {:else}
-      <span>Question not answered</span>
+      <span>{t('Question not answered')}</span>
     {/if}
   </div>
 {/if}

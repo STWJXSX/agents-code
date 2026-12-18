@@ -142,6 +142,7 @@ export class GeminiApiAdapter extends BaseAdapter {
   readonly id = 'gemini' as const;
   private limits = new Map<string, number>();
   private keyError?: string;
+  private daily = { date: '', requests: 0, input: 0, output: 0, cached: 0 };
 
   constructor(private readonly deps: GeminiApiDeps) {
     super();
@@ -235,10 +236,31 @@ export class GeminiApiAdapter extends BaseAdapter {
     return this.limits.get(model) ?? DEFAULT_CONTEXT;
   }
 
+  private recordUsage(u: Usage) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.daily.date !== today) this.daily = { date: today, requests: 0, input: 0, output: 0, cached: 0 };
+    this.daily.requests++;
+    this.daily.input += u.promptTokenCount ?? 0;
+    this.daily.output += (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
+    this.daily.cached += u.cachedContentTokenCount ?? 0;
+  }
+
   async quota(): Promise<QuotaInfo> {
     if (!this.deps.getKey()) return { provider: this.id, status: 'not-installed', windows: [] };
     if (this.keyError) return { provider: this.id, status: 'signed-out', windows: [], message: `Invalid API key: ${this.keyError}` };
-    return { provider: this.id, status: 'no-data', windows: [], plan: 'API key', message: 'Rate limits and billing are shown in Google AI Studio.' };
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.daily.date === today && this.daily.requests > 0) {
+      const fmt = (n: number) => n.toLocaleString('en-US');
+      return {
+        provider: this.id,
+        status: 'no-data',
+        windows: [],
+        plan: 'API key',
+        message: `Today: ${fmt(this.daily.input)} in · ${fmt(this.daily.output)} out (${this.daily.requests} req). Tier limits & billing in Google AI Studio.`,
+        updatedAt: Date.now(),
+      };
+    }
+    return { provider: this.id, status: 'no-data', windows: [], plan: 'API key', message: 'API key billing & tier limits are managed in Google AI Studio.' };
   }
 
   start(opts: SessionOptions, handlers: SessionHandlers): Session {
@@ -249,6 +271,7 @@ export class GeminiApiAdapter extends BaseAdapter {
       storageDir: this.deps.storageDir(),
       contextLimit: (m) => this.contextLimit(m),
       models: () => this.knownModels,
+      onUsage: (u) => this.recordUsage(u),
     });
   }
 }
@@ -260,6 +283,7 @@ interface SessionEnv {
   storageDir: string;
   contextLimit(model: string): number;
   models(): ModelInfo[];
+  onUsage?(u: Usage): void;
 }
 
 interface Saved { version: 1; model: string; history: Content[]; context?: { used: number; total: number } }
@@ -439,6 +463,7 @@ export class GeminiApiSession implements Session {
   }
 
   private reportUsage(model: string, u: Usage) {
+    this.env.onUsage?.(u);
     const used = u.totalTokenCount ?? (u.promptTokenCount ?? 0) + (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
     const total = this.env.contextLimit(model);
     this.lastContext = { used, total };

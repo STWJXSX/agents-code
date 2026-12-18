@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import ChatPane from './components/ChatPane.svelte';
   import { createApp, receive } from './lib/state.svelte';
+  import { ui } from './lib/ui.svelte';
   import { getLocal, paneTransport, post, setLocal } from './lib/vscode';
 
   const initialSplit = getLocal('split', false);
@@ -14,11 +15,12 @@
   const secondView = paneTransport('secondary');
 
   onMount(() => {
+    ui.init();
     const onmsg = (e: MessageEvent<HostToView>) => {
       const msg = e.data;
       if (msg.type === 'focus-input') {
         active().app.focusTick++;
-      } else if (msg.type === 'providers' || msg.type === 'config' || msg.type === 'accounts' || msg.type === 'quotas' || msg.type === 'tasks') {
+      } else if (msg.type === 'providers' || msg.type === 'config' || msg.type === 'accounts' || msg.type === 'quotas' || msg.type === 'tasks' || msg.type === 'skills') {
         receive(primary, msg);
         receive(secondary, msg);
       } else {
@@ -56,6 +58,7 @@
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     const { app, post } = active();
     if (app.settingsOpen) app.settingsOpen = false;
+    else if (app.skillsOpen) app.skillsOpen = false;
     else if (app.historyOpen) app.historyOpen = false;
     else if (app.busy) post({ type: 'interrupt' });
   }

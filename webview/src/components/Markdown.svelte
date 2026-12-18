@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getChat } from '../lib/state.svelte';
+  import { i18n, t } from '../lib/i18n.svelte';
   import { asFilePath, renderMarkdown } from '../lib/markdown';
   import { hl } from '../lib/hl.svelte';
 
@@ -14,6 +15,7 @@
   $effect(() => {
     const src = source;
     void hl.version;
+    void i18n.lang;
     if (!streaming) {
       cancelAnimationFrame(frame);
       frame = 0;
@@ -28,17 +30,17 @@
   });
 
   function onclick(e: MouseEvent) {
-    const t = e.target as HTMLElement;
-    const copy = t.closest<HTMLButtonElement>('.code-copy');
+    const target = e.target as HTMLElement;
+    const copy = target.closest<HTMLButtonElement>('.code-copy');
     if (copy) {
       const code = copy.closest('.code-block')?.querySelector('pre')?.textContent ?? '';
       post({ type: 'copy', text: code });
-      copy.textContent = 'Copied';
+      copy.textContent = t('Copied');
       copy.classList.add('copied');
-      setTimeout(() => { copy.textContent = 'Copy'; copy.classList.remove('copied'); }, 1400);
+      setTimeout(() => { copy.textContent = t('Copy'); copy.classList.remove('copied'); }, 1400);
       return;
     }
-    const a = t.closest<HTMLAnchorElement>('a');
+    const a = target.closest<HTMLAnchorElement>('a');
     if (a) {
       const f = asFilePath(a.getAttribute('href') ?? '');
       if (f) {

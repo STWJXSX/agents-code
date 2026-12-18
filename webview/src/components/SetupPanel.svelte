@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ActiveProviderId } from '@shared/protocol';
   import { GEMINI_KEY_URL, PROVIDER_NAMES, PROVIDERS } from '@shared/protocol';
+  import { t } from '../lib/i18n.svelte';
   import { getChat, PROVIDER_COLORS, PROVIDER_META } from '../lib/state.svelte';
   import Icon from './Icon.svelte';
 
@@ -47,7 +48,7 @@
   }
 </script>
 
-<div class="setup" role="dialog" aria-label="Welcome setup">
+<div class="setup" role="dialog" aria-label={t('Welcome setup')}>
   <div class="inner">
     <div class="hero">
       <div class="logo" aria-hidden="true">
@@ -56,13 +57,13 @@
           <path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>
         </svg>
       </div>
-      <h2>Welcome to Agents Code</h2>
+      <h2>{t('Welcome to Agents Code')}</h2>
       <p class="lead">
-        Select the coding AIs you have installed or want to use. Only enabled AIs will appear in the AI selector and usage limits. You can change this anytime in Settings.
+        {t('Select the coding AIs you have installed or want to use. Only enabled AIs will appear in the AI selector and usage limits. You can change this anytime in Settings.')}
       </p>
     </div>
 
-    <div class="list" role="group" aria-label="Available AIs">
+    <div class="list" role="group" aria-label={t('Available AIs')}>
       {#each PROVIDERS as id (id)}
         {@const status = app.providers.find((p) => p.id === id)}
         {@const checked = selected.includes(id)}
@@ -73,33 +74,33 @@
               <input
                 type="checkbox"
                 checked={checked}
-                aria-label="Enable {PROVIDER_NAMES[id]}"
+                aria-label={t('Enable {name}', { name: PROVIDER_NAMES[id] })}
                 onchange={() => toggle(id)}
               />
               <span class="dot" style:background={PROVIDER_COLORS[id]}></span>
               <span class="info">
                 <span class="name">{PROVIDER_NAMES[id]}</span>
-                <span class="sub">{PROVIDER_META[id].subtitle}</span>
+                <span class="sub">{t(PROVIDER_META[id].subtitle)}</span>
               </span>
             </label>
             <span class="badge" class:ok={status?.installed}>
               {#if id === 'gemini'}
-                {status?.installed ? 'API key set' : geminiKey.trim() ? 'Key entered' : 'Needs API key'}
+                {status?.installed ? t('API key set') : geminiKey.trim() ? t('Key entered') : t('Needs API key')}
               {:else if status?.installed}
-                Installed{status.version ? ` v${status.version}` : ''}
+                {status.version ? t('Installed v{version}', { version: status.version }) : t('Installed')}
               {:else}
-                Not detected
+                {t('Not detected')}
               {/if}
             </span>
             <button
               type="button"
               class="path-toggle"
               class:active={showPath || !!paths[id]?.trim()}
-              title={id === 'gemini' ? 'Enter your Gemini API key' : 'Configure custom binary path'}
+              title={id === 'gemini' ? t('Enter your Gemini API key') : t('Configure custom binary path')}
               aria-expanded={showPath}
               onclick={() => (expandedPaths[id] = !showPath)}
             >
-              {id === 'gemini' ? 'API key' : 'Path'}
+              {id === 'gemini' ? t('API key') : t('Path')}
             </button>
           </div>
           {#if showPath && id === 'gemini'}
@@ -109,24 +110,24 @@
                 class="path-input"
                 autocomplete="off"
                 spellcheck="false"
-                aria-label="Gemini API key"
-                placeholder={app.config.geminiApiKeySet ? `Saved key ••••${app.config.geminiApiKeyHint ?? ''} — paste to replace` : 'Paste your Gemini API key'}
+                aria-label={t('Gemini API key')}
+                placeholder={app.config.geminiApiKeySet ? t('Saved key ••••{hint} — paste to replace', { hint: app.config.geminiApiKeyHint ?? '' }) : t('Paste your Gemini API key')}
                 bind:value={geminiKey}
                 oninput={() => { if (geminiKey.trim() && !checked) toggle(id); }}
               />
             </div>
-            <p class="key-hint">Get a free key at <a href={GEMINI_KEY_URL}>Google AI Studio</a>. It is stored in VS Code's secret storage.</p>
+            <p class="key-hint">{t('Get a free key at ')}<a href={GEMINI_KEY_URL}>Google AI Studio</a>{t(". It is stored in VS Code's secret storage.")}</p>
           {:else if showPath}
             <div class="path-row">
               <input
                 type="text"
                 class="path-input"
-                aria-label="{PROVIDER_NAMES[id]} binary path"
-                placeholder={status?.path ? `Auto: ${status.path}` : `Auto (${PROVIDER_META[id].bin})`}
+                aria-label={t('{name} binary path', { name: PROVIDER_NAMES[id] })}
+                placeholder={status?.path ? t('Auto: {path}', { path: status.path }) : t('Auto ({bin})', { bin: PROVIDER_META[id].bin })}
                 bind:value={paths[id]}
               />
               {#if paths[id]}
-                <button type="button" class="icon-btn" title="Use auto-detection" aria-label="Clear {PROVIDER_NAMES[id]} path" onclick={() => (paths[id] = '')}>
+                <button type="button" class="icon-btn" title={t('Use auto-detection')} aria-label={t('Clear {name} path', { name: PROVIDER_NAMES[id] })} onclick={() => (paths[id] = '')}>
                   <Icon name="x" size={12} />
                 </button>
               {/if}
@@ -139,14 +140,14 @@
     <div class="footer">
       <button type="button" class="btn" onclick={() => post({ type: 'redetect' })}>
         <Icon name="refresh" size={13} />
-        Detect again
+        {t('Detect again')}
       </button>
       <span class="grow"></span>
       {#if !selected.length}
-        <span class="hint">Select at least one AI</span>
+        <span class="hint">{t('Select at least one AI')}</span>
       {/if}
       <button type="button" class="btn primary" disabled={!selected.length} onclick={finish}>
-        Continue
+        {t('Continue')}
       </button>
     </div>
   </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getChat } from '../lib/state.svelte';
+  import { t } from '../lib/i18n.svelte';
   import type { NoticeAction } from '@shared/protocol';
   import Icon from './Icon.svelte';
 
@@ -11,10 +12,10 @@
   <Icon name={level === 'info' ? 'info' : 'alert'} size={14} />
   <span class="t">{text}</span>
   {#if action === 'login'}
-    <button type="button" class="btn small" onclick={() => post({ type: 'login' })}><Icon name="login" size={13} />Sign in</button>
+    <button type="button" class="btn small" onclick={() => post({ type: 'login' })}><Icon name="login" size={13} />{t('Sign in')}</button>
   {:else if action === 'implement-plan'}
-    <button type="button" class="btn small primary" title="Leave Plan mode and ask the AI to implement the plan" onclick={() => post({ type: 'implement-plan' })}>
-      <Icon name="play" size={12} />Implement plan
+    <button type="button" class="btn small primary" title={t('Leave Plan mode and ask the AI to implement the plan')} onclick={() => post({ type: 'implement-plan' })}>
+      <Icon name="play" size={12} />{t('Implement plan')}
     </button>
   {/if}
 </div>

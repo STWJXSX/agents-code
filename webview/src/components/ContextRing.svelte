@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n, t } from '../lib/i18n.svelte';
   import { getChat } from '../lib/state.svelte';
   import ContextPanel from './ContextPanel.svelte';
 
@@ -12,12 +13,12 @@
     : pct >= 60 ? 'var(--vscode-charts-yellow, #cca700)'
     : 'var(--vscode-charts-green, #89d185)',
   );
-  const fmt = (n: number) => n.toLocaleString('en-US');
+  const fmt = (n: number) => n.toLocaleString(i18n.locale);
   const label = $derived(app.context ? `${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%` : '—');
   const title = $derived(
     app.context
-      ? `Context: ${fmt(app.context.used)} / ${fmt(app.context.total)} tokens (${label}) · click for details and usage limits`
-      : 'Context and usage limits',
+      ? t('Context: {used} / {total} tokens ({label}) · click for details and usage limits', { used: fmt(app.context.used), total: fmt(app.context.total), label })
+      : t('Context and usage limits'),
   );
 
   function toggle() {

@@ -1,11 +1,14 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import ProviderLogo from './ProviderLogo.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
 
   let {
     label = '',
     icon = '',
     dot = '',
+    logo = '',
+    shrink = false,
     title = '',
     active = true,
     danger = false,
@@ -21,6 +24,9 @@
     label?: string;
     icon?: string;
     dot?: string;
+    logo?: string;
+    /** Permite recortar la etiqueta con puntos suspensivos cuando falta sitio. */
+    shrink?: boolean;
     title?: string;
     /** Los interruptores apagados se ven atenuados. */
     active?: boolean;
@@ -49,7 +55,7 @@
   }
 </script>
 
-<span class="wrap">
+<span class="wrap" class:shrink>
   <button
     bind:this={btn}
     type="button"
@@ -64,10 +70,11 @@
     aria-pressed={!items && onclick ? active : undefined}
     onclick={toggle}
   >
+    {#if logo}<ProviderLogo id={logo} size={17} />{/if}
     {#if dot}<span class="dot" style:background={dot}></span>{/if}
-    {#if icon}<Icon name={icon} size={15} />{/if}
+    {#if icon}<Icon name={icon} size={17} />{/if}
     {#if label}<span class="label">{label}</span>{/if}
-    {#if items}<Icon name="chevron" size={12} class="chev" />{/if}
+    {#if items}<Icon name="chevron" size={13} class="chev" />{/if}
   </button>
   {#if open && items}
     <Menu {items} title={menuTitle} {placement} {align} {keepOpen} onselect={(v) => onselect?.(v)} onclose={close} />
@@ -75,18 +82,21 @@
 </span>
 
 <style>
-  .wrap { position: relative; display: inline-flex; min-width: 0; }
+  .wrap { position: relative; display: inline-flex; min-width: 0; flex: none; }
+  .wrap.shrink { flex: 0 1 auto; min-width: 0; }
+  .wrap.shrink .chip { min-width: 0; max-width: 100%; overflow: hidden; }
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid var(--vscode-input-border, var(--border-strong));
+    height: var(--btn-h, 34px);
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
     margin: 2px 0;
     color: var(--fg);
-    font-size: var(--fs-sm);
+    font-size: var(--fs);
     white-space: nowrap;
     min-width: 0;
     transition: background 0.12s, color 0.12s, opacity 0.12s;
@@ -96,7 +106,8 @@
   .chip.off:hover { opacity: 1; }
   .chip.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
   .label { overflow: hidden; text-overflow: ellipsis; }
+  .compact { padding: 0 11px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-  .chip :global(.chev) { opacity: 0.6; margin-left: -1px; }
+  .chip :global(.chev) { opacity: 0.6; margin-left: -1px; flex: none; }
   .compact .label { display: none; }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getChat } from '../lib/state.svelte';
+  import { t } from '../lib/i18n.svelte';
   import type { TranscriptItem } from '@shared/protocol';
   import { toolSummary } from '@shared/transcript';
   import { renderCode } from '../lib/markdown';
@@ -50,7 +51,7 @@
   {#if open}
     <div class="detail">
       {#if filePath}
-        <button type="button" class="path" onclick={() => post({ type: 'open-file', path: filePath })} title="Open in editor">{filePath}</button>
+        <button type="button" class="path" onclick={() => post({ type: 'open-file', path: filePath })} title={t('Open in editor')}>{filePath}</button>
       {/if}
       {#if item.diffs?.length}
         {#each item.diffs as d (d.path)}
@@ -66,7 +67,7 @@
         <div class="block scroll">{@html code(JSON.stringify(input, null, 2), 'json')}</div>
       {/if}
       {#if output}
-        <div class="label">{item.status === 'error' ? 'Error' : 'Output'}</div>
+        <div class="label">{item.status === 'error' ? t('Error') : t('Output')}</div>
         <pre class="pre out" class:err={item.status === 'error'}>{output}</pre>
       {/if}
     </div>

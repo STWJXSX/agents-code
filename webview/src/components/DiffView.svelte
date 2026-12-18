@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { DiffLine } from '../lib/diff';
   import { lineDiff, parseUnified } from '../lib/diff';
+  import { t } from '../lib/i18n.svelte';
 
   let { before = '', after = '', unified, path }: { before?: string; after?: string; unified?: string; path?: string } = $props();
   const lines = $derived<DiffLine[]>(unified !== undefined ? parseUnified(unified) : lineDiff(before, after));
@@ -8,7 +9,7 @@
   const removed = $derived(lines.filter((l) => l.type === 'del').length);
 </script>
 
-<div class="diff" role="figure" aria-label={path ? `Changes to ${path}` : 'Changes'}>
+<div class="diff" role="figure" aria-label={path ? t('Changes to {path}', { path }) : t('Changes')}>
   {#if path}
     <div class="head"><span class="p">{path}</span><span class="add">+{added}</span><span class="del">−{removed}</span></div>
   {/if}

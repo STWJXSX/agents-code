@@ -18,8 +18,20 @@
   --accent: #d97757;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --on-accent: #fff;
-  --radius: 9px;
-  --radius-sm: 6px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-card: 16px;
+  --radius-bubble: 18px;
+  --btn-h: 34px;
+  --icon-btn-size: 34px;
+  --chat-max-w: 860px;
+  --header-pad: 10px 10px 10px 8px;
+  --glass: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+  --glass-strong: color-mix(in srgb, var(--vscode-editor-background, #1e1e1e) 68%, transparent);
+  --glass-border: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  --glass-hi: color-mix(in srgb, #fff 22%, transparent);
+  --blur: blur(22px) saturate(1.7);
+  --shadow: 0 10px 34px rgb(0 0 0 / 0.30), 0 1px 0 var(--glass-hi) inset;
   --font: var(--vscode-font-family);
   --mono: var(--vscode-editor-font-family, ui-monospace, monospace);
   --fs: var(--vscode-font-size, 13px);
@@ -41,6 +53,18 @@ html, body {
   font-size: var(--fs);
   line-height: 1.55;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Resplandor ambiental: da material al que el cristal pueda desenfocar */
+body {
+  background:
+    radial-gradient(520px 340px at 100% -5%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root[data-glow="off"] body {
+  background: var(--bg);
 }
 
 #app { height: 100%; }
@@ -77,36 +101,51 @@ input, textarea { font: inherit; color: inherit; }
 ::-webkit-scrollbar-thumb:hover { background: var(--vscode-scrollbarSlider-hoverBackground); background-clip: content-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
+/* Superficie de cristal reutilizable */
+.glass {
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+}
+
 /* ─────────── Botón de icono ─────────── */
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: var(--icon-btn-size);
+  height: var(--icon-btn-size);
   border-radius: var(--radius-sm);
   color: var(--muted);
-  transition: background 0.12s, color 0.12s;
+  transition: background 0.15s, color 0.15s, transform 0.12s;
   flex: none;
 }
 .icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+.icon-btn:active:not(:disabled) { transform: scale(0.92); }
 
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  font-size: var(--fs-sm);
+  height: var(--btn-h);
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  font-size: var(--fs);
+  font-weight: 500;
   white-space: nowrap;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
 }
+.btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:hover:not(:disabled) { background: var(--hover); }
 .btn.primary {
   background: var(--vscode-button-background);
   color: var(--vscode-button-foreground);
   border-color: transparent;
+  box-shadow: 0 1px 0 var(--glass-hi) inset, 0 4px 14px color-mix(in srgb, var(--vscode-button-background) 40%, transparent);
 }
 .btn.primary:hover:not(:disabled) { background: var(--vscode-button-hoverBackground); }
 .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }

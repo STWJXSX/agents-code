@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getChat } from '../lib/state.svelte';
+  import { t } from '../lib/i18n.svelte';
   import type { PermissionDecision, TranscriptItem } from '@shared/protocol';
   import { toolSummary } from '@shared/transcript';
   import { renderCode } from '../lib/markdown';
@@ -30,10 +31,10 @@
 </script>
 
 {#if item.status === 'pending'}
-  <div class="card" role="group" aria-label="Permission request">
+  <div class="card" role="group" aria-label={t('Permission request')}>
     <div class="head">
       <Icon name={isPlan ? 'plan' : 'shield'} size={15} />
-      <span class="title">{isPlan ? 'Plan ready for review' : item.title}</span>
+      <span class="title">{isPlan ? t('Plan ready for review') : item.title}</span>
     </div>
     {#if item.detail && !isPlan}<div class="detail">{item.detail}</div>{/if}
 
@@ -59,18 +60,18 @@
 
     <div class="actions">
       <button type="button" class="btn primary" onclick={() => decide('allow')}>
-        {isPlan ? 'Approve plan' : 'Allow'}
+        {isPlan ? t('Approve plan') : t('Allow')}
       </button>
       {#if !isPlan && !item.noAlways}
-        <button type="button" class="btn" onclick={() => decide('always')} title="Don't ask again for this in this session">Always allow</button>
+        <button type="button" class="btn" onclick={() => decide('always')} title={t("Don't ask again for this in this session")}>{t('Always allow')}</button>
       {/if}
-      <button type="button" class="btn" onclick={() => decide('deny')}>{isPlan ? 'Keep planning' : 'Deny'}</button>
+      <button type="button" class="btn" onclick={() => decide('deny')}>{isPlan ? t('Keep planning') : t('Deny')}</button>
     </div>
   </div>
 {:else}
   <div class="resolved {item.status}">
     <Icon name={item.status === 'deny' || item.status === 'cancelled' ? 'x' : 'check'} size={13} />
-    <span>{resolvedText[item.status]} · {isPlan ? 'plan' : item.title}</span>
+    <span>{t(resolvedText[item.status])} · {isPlan ? t('plan') : item.title}</span>
   </div>
 {/if}
 

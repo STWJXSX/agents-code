@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import MarkdownIt from 'markdown-it';
 import type { HighlighterCore } from 'shiki/core';
+import { t } from './i18n.svelte';
 
 // ─────────── Resaltado (shiki, cargado una sola vez y en segundo plano) ───────────
 
@@ -76,10 +77,10 @@ const BAD_PROTO = /^(vbscript|javascript|data):/i;
 md.validateLink = (url) => !BAD_PROTO.test(url.trim());
 
 md.renderer.rules.fence = (tokens, idx) => {
-  const t = tokens[idx];
-  const lang = t.info.trim().split(/\s+/)[0] ?? '';
-  const code = t.content.replace(/\n$/, '');
-  return `<div class="code-block"><div class="code-head"><span class="code-lang">${escapeHtml(lang || 'text')}</span><button class="code-copy" type="button" title="Copy" aria-label="Copy code">Copy</button></div>${highlight(code, lang)}</div>`;
+  const tok = tokens[idx];
+  const lang = tok.info.trim().split(/\s+/)[0] ?? '';
+  const code = tok.content.replace(/\n$/, '');
+  return `<div class="code-block"><div class="code-head"><span class="code-lang">${escapeHtml(lang || 'text')}</span><button class="code-copy" type="button" title="${escapeHtml(t('Copy'))}" aria-label="${escapeHtml(t('Copy code'))}">${escapeHtml(t('Copy'))}</button></div>${highlight(code, lang)}</div>`;
 };
 
 // Las tablas van dentro de un contenedor con scroll horizontal (panel estrecho).

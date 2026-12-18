@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getChat } from '../lib/state.svelte';
+  import { t } from '../lib/i18n.svelte';
   import Icon from './Icon.svelte';
 
   const { app, post } = getChat();
@@ -30,8 +31,8 @@
 </script>
 
 {#if app.queue.length}
-  <div class="queue" aria-label="Queued messages">
-    <div class="label">Queued · {app.queue.length}</div>
+  <div class="queue" aria-label={t('Queued messages')}>
+    <div class="label">{t('Queued · {n}', { n: app.queue.length })}</div>
     {#each app.queue as q, i (q.id)}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <div
@@ -40,7 +41,7 @@
         draggable={editing !== q.id}
         role="listitem"
         tabindex="0"
-        title="Alt+↑/↓ to reorder · Delete to remove"
+        title={t('Alt+↑/↓ to reorder · Delete to remove')}
         ondragstart={(e) => { dragId = q.id; e.dataTransfer?.setData('text/plain', q.id); }}
         ondragover={(e) => { e.preventDefault(); overIndex = i; }}
         ondragleave={() => (overIndex = null)}
@@ -65,15 +66,15 @@
         {:else}
           <span class="text">
             {#if q.images.length}<Icon name="image" size={13} />{/if}
-            {q.text || 'Image'}
+            {q.text || t('Image')}
           </span>
           {#if canNow}
-            <button type="button" class="icon-btn" title={app.busy ? 'Send now (into the current turn)' : 'Send'} aria-label="Send now" onclick={() => post({ type: 'send-now', id: q.id })}>
+            <button type="button" class="icon-btn" title={app.busy ? t('Send now (into the current turn)') : t('Send')} aria-label={t('Send now')} onclick={() => post({ type: 'send-now', id: q.id })}>
               <Icon name="send_now" size={14} />
             </button>
           {/if}
-          <button type="button" class="icon-btn" title="Edit" aria-label="Edit" onclick={() => startEdit(q.id, q.text)}><Icon name="pencil" size={13} /></button>
-          <button type="button" class="icon-btn" title="Remove" aria-label="Remove" onclick={() => post({ type: 'queue-remove', id: q.id })}><Icon name="x" size={13} /></button>
+          <button type="button" class="icon-btn" title={t('Edit')} aria-label={t('Edit')} onclick={() => startEdit(q.id, q.text)}><Icon name="pencil" size={13} /></button>
+          <button type="button" class="icon-btn" title={t('Remove')} aria-label={t('Remove')} onclick={() => post({ type: 'queue-remove', id: q.id })}><Icon name="x" size={13} /></button>
         {/if}
       </div>
     {/each}

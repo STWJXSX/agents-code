@@ -373,6 +373,15 @@ export interface ViewState {
   config?: ProviderConfig;
 }
 
+export interface SkillInfo {
+  id: string;
+  name: string;
+  description: string;
+  content: string;
+  providers: ActiveProviderId[];
+  catalogId?: string;
+}
+
 export type ChatPaneId = 'primary' | 'secondary';
 
 export type HostToView = (
@@ -391,6 +400,7 @@ export type HostToView = (
   | { type: 'accounts'; accounts: AccountState[] }
   | { type: 'history'; results: HistoryResult[]; requestId: number }
   | { type: 'quotas'; quotas: QuotaInfo[]; loading: boolean }
+  | { type: 'skills'; skills: SkillInfo[] }
   | { type: 'focus-input' }
 ) & { pane?: ChatPaneId };
 
@@ -429,6 +439,10 @@ export type ViewToHost = (
   | { type: 'open-file'; path: string; line?: number }
   | { type: 'open-in-editor' }
   | { type: 'copy'; text: string }
+  | { type: 'skills-list' }
+  | { type: 'skill-save'; id?: string; name: string; description: string; content: string; providers: ActiveProviderId[]; catalogId?: string }
+  | { type: 'skill-toggle'; id: string; provider: ActiveProviderId; enabled: boolean }
+  | { type: 'skill-delete'; id: string }
 ) & { pane?: ChatPaneId };
 
 // ───────────────────────── Utilidades compartidas ─────────────────────────

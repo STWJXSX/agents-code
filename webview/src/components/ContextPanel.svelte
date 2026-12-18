@@ -2,6 +2,7 @@
   import type { QuotaInfo } from '@shared/protocol';
   import { PROVIDER_NAMES } from '@shared/protocol';
   import { onMount } from 'svelte';
+  import { i18n, t } from '../lib/i18n.svelte';
   import { getChat, PROVIDER_COLORS } from '../lib/state.svelte';
   import Icon from './Icon.svelte';
 
@@ -19,11 +20,11 @@
     return () => window.removeEventListener('pointerdown', outside, true);
   });
 
-  const fmt = (n: number) => n.toLocaleString('en-US');
+  const fmt = (n: number) => n.toLocaleString(i18n.locale);
   const ctx = $derived(app.context);
   const pct = $derived(ctx ? Math.max(0, Math.min(100, ctx.percent)) : 0);
   const model = $derived(app.models.find((m) => m.id === app.settings.model));
-  const modelName = $derived(app.settings.model === 'default' ? (model?.description || 'Default') : (model?.name ?? app.settings.model));
+  const modelName = $derived(app.settings.model === 'default' ? (model?.description || t('Default')) : (model?.name ?? app.settings.model));
   const canCompact = $derived(['claude', 'codex', 'agy', 'gemini'].includes(app.settings.provider) && !!app.items.length && !app.busy);
 
   // Filas del desglose: sin ceros ni herramientas diferidas (no ocupan contexto).
@@ -44,21 +45,21 @@
     if (!ms) return '';
     const d = new Date(ms);
     const diff = ms - Date.now();
-    if (diff <= 0) return 'resetting';
+    if (diff <= 0) return t('resetting');
     if (diff < 86_400_000) {
       const h = Math.floor(diff / 3_600_000);
       const m = Math.floor((diff % 3_600_000) / 60_000);
-      return `resets in ${h ? `${h} h ` : ''}${m} min`;
+      return t('resets in {time}', { time: `${h ? `${h} h ` : ''}${m} min` });
     }
-    return `resets ${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+    return t('resets {date}', { date: `${d.toLocaleDateString(i18n.locale, { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString(i18n.locale, { hour: '2-digit', minute: '2-digit' })}` });
   }
 
   function ago(ms?: number): string {
     if (!ms) return '';
     const s = Math.round((Date.now() - ms) / 1000);
-    if (s < 60) return 'just now';
-    if (s < 3600) return `${Math.round(s / 60)} min ago`;
-    return `${Math.round(s / 3600)} h ago`;
+    if (s < 60) return t('just now');
+    if (s < 3600) return t('{n} min ago', { n: Math.round(s / 60) });
+    return t('{n} h ago', { n: Math.round(s / 3600) });
   }
 
   const STATUS_TEXT: Record<QuotaInfo['status'], string> = {
@@ -77,13 +78,13 @@
   class="panel"
   bind:this={el}
   role="dialog"
-  aria-label="Context and usage limits"
+  aria-label={t('Context and usage limits')}
   tabindex="-1"
   onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onclose(); } }}
 >
   <section>
     <div class="head">
-      <span class="title">Context</span>
+      <span class="title">{t('Context')}</span>
       <span class="sub">{PROVIDER_NAMES[app.settings.provider]} · {modelName}</span>
     </div>
     {#if ctx}
@@ -103,10 +104,10 @@
       {#if ctx.reportedAt || ctx.cacheReadTokens !== undefined}
         <div class="measurement">
           {#if ctx.reportedAt}
-            <span>Last reported {new Date(ctx.reportedAt).toLocaleString()}</span>
+            <span>{t('Last reported {date}', { date: new Date(ctx.reportedAt).toLocaleString(i18n.locale) })}</span>
           {/if}
           {#if ctx.cacheReadTokens !== undefined}
-            <span>{fmt(ctx.cacheReadTokens)} cached input tokens in the last request</span>
+            <span>{t('{n} cached input tokens in the last request', { n: fmt(ctx.cacheReadTokens) })}</span>
           {/if}
         </div>
       {/if}
@@ -122,24 +123,24 @@
         </ul>
       {/if}
     {:else}
-      <div class="empty">No data yet. It appears after the first reply.</div>
+      <div class="empty">{t('No data yet. It appears after the first reply.')}</div>
     {/if}
     {#if canCompact}
       <div class="actions">
-        <button type="button" class="btn" onclick={() => { post({ type: 'compact' }); onclose(); }} title="Summarise the conversation to free up context">Compact</button>
+        <button type="button" class="btn" onclick={() => { post({ type: 'compact' }); onclose(); }} title={t('Summarise the conversation to free up context')}>{t('Compact')}</button>
       </div>
     {/if}
   </section>
 
   <section>
     <div class="head">
-      <span class="title">Usage limits</span>
-      <span class="sub">{#if app.quotasLoading}Updating…{:else if updated}Updated {ago(updated)}{/if}</span>
+      <span class="title">{t('Usage limits')}</span>
+      <span class="sub">{#if app.quotasLoading}{t('Updating…')}{:else if updated}{t('Updated {ago}', { ago: ago(updated) })}{/if}</span>
       <button
         type="button"
         class="icon-btn"
-        title="Refresh"
-        aria-label="Refresh usage limits"
+        title={t('Refresh')}
+        aria-label={t('Refresh usage limits')}
         disabled={app.quotasLoading}
         onclick={() => post({ type: 'quotas-refresh' })}
       >
@@ -147,7 +148,7 @@
       </button>
     </div>
     {#if !app.quotas.length}
-      <div class="empty">No AIs enabled. Open Settings to choose your AIs.</div>
+      <div class="empty">{t('No AIs enabled. Open Settings to choose your AIs.')}</div>
     {/if}
     {#each app.quotas as q (q.provider)}
       <div class="quota">
@@ -156,7 +157,7 @@
           <span class="pname">{PROVIDER_NAMES[q.provider]}</span>
           {#if q.plan}<span class="plan">{q.plan}</span>{/if}
           {#if q.status !== 'ok'}
-            <span class="status {q.status}">{STATUS_TEXT[q.status]}</span>
+            <span class="status {q.status}">{t(STATUS_TEXT[q.status])}</span>
           {/if}
         </div>
         {#if q.status === 'ok'}
@@ -170,20 +171,20 @@
           {/each}
         {:else if q.status === 'signed-out'}
           <div class="note">
-            {q.message ?? 'Not signed in.'}
-            <button type="button" class="btn small" onclick={() => { post({ type: 'login', provider: q.provider }); onclose(); }}>Sign in</button>
+            {q.message ?? t('Not signed in.')}
+            <button type="button" class="btn small" onclick={() => { post({ type: 'login', provider: q.provider }); onclose(); }}>{t('Sign in')}</button>
           </div>
         {:else if q.status === 'not-installed'}
           <div class="note">
             {#if isCommand(q.message)}
               <code>{q.message}</code>
-              <button type="button" class="btn small" onclick={() => post({ type: 'install', provider: q.provider })}>Install</button>
+              <button type="button" class="btn small" onclick={() => post({ type: 'install', provider: q.provider })}>{t('Install')}</button>
             {:else if q.message}{q.message}{/if}
           </div>
         {:else if q.status === 'error' && q.message}
           <div class="note">{q.message}</div>
         {:else if q.status === 'no-data'}
-          <div class="note">This tool doesn't report its limits.</div>
+          <div class="note">{q.message ? t(q.message) : t("This tool doesn't report its limits.")}</div>
         {/if}
       </div>
     {/each}

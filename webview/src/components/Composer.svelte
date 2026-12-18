@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { ImageAttachment, ModeKind, ProviderId } from '@shared/protocol';
   import { effortLabel, PROVIDER_NAMES } from '@shared/protocol';
-  import { onMount } from 'svelte';
-  import { getChat, PROVIDER_COLORS } from '../lib/state.svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { t } from '../lib/i18n.svelte';
+  import { getChat } from '../lib/state.svelte';
+  import { ui } from '../lib/ui.svelte';
   import Chip from './Chip.svelte';
   import ContextRing from './ContextRing.svelte';
   import Icon from './Icon.svelte';
@@ -93,7 +95,22 @@
     });
   }
 
-  const compact = $derived(width < 420);
+  // Cuando no caben los chips se contraen por fases, nunca en dos líneas:
+  // 1 permisos · 2 esfuerzo/thinking/subagentes · 3 IA · 4 modelo (recortado)
+  let chipsEl = $state<HTMLDivElement>();
+  let stage = $state(0);
+  async function fit() {
+    stage = 0;
+    await tick();
+    while (chipsEl && stage < 4 && chipsEl.scrollWidth > chipsEl.clientWidth + 1) {
+      stage++;
+      await tick();
+    }
+  }
+  $effect(() => {
+    void [width, s.provider, s.model, s.speed, s.ultracode, s.effort, s.mode, app.capabilities, app.models, ui.prefs.density, ui.prefs.fontSize];
+    untrack(() => void fit());
+  });
   const caps = $derived(app.capabilities);
   const s = $derived(app.settings);
   const canSend = $derived(!!text.trim() || images.length > 0);
@@ -208,16 +225,18 @@
       return {
         value: id,
         label: PROVIDER_NAMES[id],
-        color: PROVIDER_COLORS[id],
+        logo: id,
         checked: s.provider === id,
         disabled: !p?.available || !p.installed,
-        hint: !p?.installed ? 'Not installed' : p.loggedIn === false ? 'Not signed in' : (p.version ?? ''),
+        hint: !p?.installed ? t('Not installed') : p.loggedIn === false ? t('Not signed in') : (p.version ?? ''),
       };
     }),
   );
 
   const model = $derived(app.models.find((m) => m.id === s.model));
-  const modelLabel = $derived(s.model === 'default' ? 'Default' : (model?.name ?? s.model));
+  /** Sin la marca delante: «Claude Sonnet 4» → «Sonnet 4». */
+  const shortName = (n: string) => n.replace(/^(Claude|Gemini|Mistral|OpenAI)\s+/i, '');
+  const modelLabel = $derived(s.model === 'default' ? t('Default') : shortName(model?.name ?? s.model));
   const speedLabel = $derived(s.speed ? (model?.speeds?.find((x) => x.id === s.speed)?.label ?? s.speed) : '');
   const modelChipLabel = $derived([modelLabel, speedLabel, s.ultracode ? 'Ultracode' : ''].filter(Boolean).join(' · '));
   /** Modelos (los antiguos al final), velocidad y ultracode, como en el desplegable de las extensiones oficiales. */
@@ -227,19 +246,19 @@
     const older = list.filter((m) => m.older);
     const items: MenuItem[] = [...current, ...older].map((m, i) => ({
       value: `model:${m.id}`,
-      label: m.id === 'default' ? 'Default' : m.name,
-      hint: m.id === 'default' ? (m.description || 'The one the tool recommends') : undefined,
+      label: m.id === 'default' ? t('Default') : shortName(m.name),
+      hint: m.id === 'default' ? (m.description || t('The one the tool recommends')) : undefined,
       checked: m.id === s.model,
-      heading: m.older && i === current.length ? 'Older models' : undefined,
+      heading: m.older && i === current.length ? t('Older models') : undefined,
       separatorBefore: m.older && i === current.length,
     }));
     if (model?.speeds?.length) {
-      items.push({ value: 'speed:', label: 'Standard', hint: 'Normal speed', checked: !s.speed, heading: 'Speed', separatorBefore: true });
+      items.push({ value: 'speed:', label: t('Standard'), hint: t('Normal speed'), checked: !s.speed, heading: t('Speed'), separatorBefore: true });
       for (const sp of model.speeds) items.push({ value: `speed:${sp.id}`, label: sp.label, hint: sp.description, checked: s.speed === sp.id });
     }
     if (model?.ultracode) {
       items.push({
-        value: 'ultracode', label: 'Ultracode', hint: 'Standing multi-step workflow orchestration (uses more of your plan)',
+        value: 'ultracode', label: 'Ultracode', hint: t('Standing multi-step workflow orchestration (uses more of your plan)'),
         checked: s.ultracode, toggle: true, separatorBefore: true,
       });
     }
@@ -259,7 +278,7 @@
     const n = efforts.length <= 1 ? 3 : Math.round(1 + (Math.max(0, i) * 4) / (efforts.length - 1));
     return `lvl${n}`;
   }
-  const effortItems = $derived<MenuItem[]>(efforts.map((e) => ({ value: e, label: effortLabel(e), icon: effortIcon(e), checked: e === s.effort })));
+  const effortItems = $derived<MenuItem[]>(efforts.map((e) => ({ value: e, label: t(effortLabel(e)), icon: effortIcon(e), checked: e === s.effort })));
 
   const MODE_ICON: Record<ModeKind, string> = { ask: 'ask', edits: 'edit', auto: 'bolt', plan: 'plan', readonly: 'shield', bypass: 'shield-off' };
   const mode = $derived(caps.modes.find((m) => m.id === s.mode));
@@ -272,10 +291,10 @@
 
   const elapsed = $derived.by(() => {
     const min = Math.max(0, Math.floor((now - app.startedAt) / 60_000));
-    if (min < 1) return 'just now';
+    if (min < 1) return t('just now');
     if (min < 60) return `${min} min`;
     const h = Math.floor(min / 60);
-    return h < 24 ? `${h} h${min % 60 ? ` ${min % 60} min` : ''}` : `${Math.floor(h / 24)} d`;
+    return h < 24 ? `${h} h${min % 60 ? ` ${min % 60} min` : ''}` : t('{n} d', { n: Math.floor(h / 24) });
   });
 </script>
 
@@ -294,16 +313,16 @@
       <div class="attachments">
         {#each images as img, i (i)}
           <div class="thumb">
-            <img src="data:{img.mediaType};base64,{img.data}" alt={img.name ?? 'Imagen'} />
-            <button type="button" class="rm" aria-label="Remove image" onclick={() => images.splice(i, 1)}><Icon name="x" size={11} /></button>
+            <img src="data:{img.mediaType};base64,{img.data}" alt={img.name ?? t('Image')} />
+            <button type="button" class="rm" aria-label={t('Remove image')} onclick={() => images.splice(i, 1)}><Icon name="x" size={11} /></button>
           </div>
         {/each}
       </div>
     {/if}
 
     {#if suggesting}
-      <div class="suggest" role="listbox" aria-label={suggest?.kind === 'cmd' ? 'Commands' : 'Files'} bind:this={listEl}>
-        <div class="suggest-title">{suggest?.kind === 'cmd' ? 'Commands' : 'Files'}</div>
+      <div class="suggest" role="listbox" aria-label={suggest?.kind === 'cmd' ? t('Commands') : t('Files')} bind:this={listEl}>
+        <div class="suggest-title">{suggest?.kind === 'cmd' ? t('Commands') : t('Files')}</div>
         {#each options as o, i (o.value)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <div
@@ -329,8 +348,8 @@
       bind:this={ta}
       bind:value={text}
       rows="1"
-      placeholder={app.busy ? 'Type a follow-up…' : 'Ask anything… (@ files, / commands)'}
-      aria-label="Message"
+      placeholder={app.busy ? t('Type a follow-up…') : t('Ask anything… (@ files, / commands)')}
+      aria-label={t('Message')}
       aria-autocomplete="list"
       {onkeydown}
       {oninput}
@@ -342,29 +361,30 @@
       onfocus={() => (dismissed = '')}
     ></textarea>
 
-    <div class="chips">
-      <button type="button" class="icon-btn" title="Attach image" aria-label="Attach image" disabled={!caps.images} onclick={() => fileInput.click()}>
-        <Icon name="plus" size={15} />
+    <div class="chips" bind:this={chipsEl}>
+      <button type="button" class="icon-btn" title={t('Attach image')} aria-label={t('Attach image')} disabled={!caps.images} onclick={() => fileInput.click()}>
+        <Icon name="plus" size={19} />
       </button>
       <input bind:this={fileInput} type="file" accept="image/*" multiple hidden onchange={(e) => { void addFiles(e.currentTarget.files ?? []); e.currentTarget.value = ''; }} />
 
       <Chip
-        dot={PROVIDER_COLORS[s.provider]}
+        logo={s.provider}
         label={PROVIDER_NAMES[s.provider]}
-        title="AI"
-        menuTitle="AI"
+        compact={stage >= 3}
+        title={t('AI')}
+        menuTitle={t('AI')}
         items={providerItems}
         onselect={(v) => set({ provider: v as ProviderId })}
       />
-      <Chip label={modelChipLabel} icon={s.speed ? 'bolt' : ''} title="Model: {modelChipLabel}" menuTitle="Model" items={modelItems} onselect={onModelMenu} />
+      <Chip shrink={stage >= 4} label={modelChipLabel} icon={s.speed ? 'bolt' : ''} title={t('Model: {label}', { label: modelChipLabel })} menuTitle={t('Model')} items={modelItems} onselect={onModelMenu} />
       {#if caps.effort && s.effort}
-        <Chip icon={effortIcon(s.effort)} label={effortLabel(s.effort)} title="Effort: {effortLabel(s.effort)}" menuTitle="Effort" items={effortItems} {compact} onselect={(v) => set({ effort: v })} />
+        <Chip icon={effortIcon(s.effort)} label={t(effortLabel(s.effort))} title={t('Effort: {label}', { label: t(effortLabel(s.effort)) })} menuTitle={t('Effort')} items={effortItems} compact={stage >= 2} onselect={(v) => set({ effort: v })} />
       {/if}
       {#if caps.thinking}
-        <Chip icon="bulb" label="Thinking" title={s.thinking ? 'Thinking on' : 'Thinking off'} active={s.thinking} {compact} onclick={() => set({ thinking: !s.thinking })} />
+        <Chip icon="bulb" label={t('Thinking')} title={s.thinking ? t('Thinking on') : t('Thinking off')} active={s.thinking} compact={stage >= 2} onclick={() => set({ thinking: !s.thinking })} />
       {/if}
       {#if caps.subagents}
-        <Chip icon="agents" label="Subagents" title={s.subagents ? 'Subagents allowed' : 'Subagents off'} active={s.subagents} {compact} onclick={() => set({ subagents: !s.subagents })} />
+        <Chip icon="agents" label={t('Subagents')} title={s.subagents ? t('Subagents allowed') : t('Subagents off')} active={s.subagents} compact={stage >= 2} onclick={() => set({ subagents: !s.subagents })} />
       {/if}
 
       <span class="grow"></span>
@@ -373,61 +393,65 @@
         <Chip
           icon={MODE_ICON[mode.kind]}
           label={mode.label}
-          title="Permissions: {mode.label}"
-          menuTitle="Permissions"
+          title={t('Permissions: {label}', { label: mode.label })}
+          menuTitle={t('Permissions')}
           danger={mode.kind === 'bypass'}
           items={modeItems}
           align="end"
-          compact={width < 340}
+          compact={stage >= 1}
           onselect={(v) => set({ mode: v })}
         />
       {/if}
 
       {#if app.busy}
         {#if canSend}
-          <button type="button" class="send" title="Queue message (Enter)" aria-label="Queue message" onclick={() => send()}><Icon name="send" size={15} /></button>
+          <button type="button" class="send" title={t('Queue message (Enter)')} aria-label={t('Queue message')} onclick={() => send()}><Icon name="send" size={19} /></button>
           {#if !app.conversation?.parentId}
-            <button type="button" class="send" title="Stop and send (Ctrl/Cmd+Enter)" aria-label="Stop and send" onclick={() => send(true)}><Icon name="send_now" size={15} /></button>
+            <button type="button" class="send" title={t('Stop and send (Ctrl/Cmd+Enter)')} aria-label={t('Stop and send')} onclick={() => send(true)}><Icon name="send_now" size={19} /></button>
           {/if}
         {/if}
-        <button type="button" class="send stop" title="Stop (Esc)" aria-label="Stop" onclick={() => post({ type: 'interrupt' })}><Icon name="stop" size={13} filled /></button>
+        <button type="button" class="send stop" title={t('Stop (Esc)')} aria-label={t('Stop')} onclick={() => post({ type: 'interrupt' })}><Icon name="stop" size={15} filled /></button>
       {:else}
-        <button type="button" class="send" disabled={!canSend} title="Send (Enter)" aria-label="Send" onclick={() => send()}><Icon name="send" size={15} /></button>
+        <button type="button" class="send" disabled={!canSend} title={t('Send (Enter)')} aria-label={t('Send')} onclick={() => send()}><Icon name="send" size={19} /></button>
       {/if}
     </div>
   </div>
 
   <div class="foot">
-    <span class="timer" title="Conversation length"><Icon name="clock" size={12} />{elapsed}</span>
+    <span class="timer" title={t('Conversation length')}><Icon name="clock" size={12} />{elapsed}</span>
     <span class="grow"></span>
     <ContextRing />
   </div>
 </div>
 
 <style>
-  .composer-wrap { padding: 0 10px 6px; flex: none; }
+  .composer-wrap { padding: 0 12px 10px; flex: none; }
   .box {
-    border: 1px solid var(--vscode-input-border, var(--border-strong));
-    background: var(--input-bg);
-    border-radius: 12px;
-    padding: 12px 8px 8px 14px;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-strong);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    box-shadow: var(--shadow);
+    border-radius: var(--radius-bubble, 20px);
+    padding: 14px 10px 10px 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
   .box:focus-within {
-    border-color: color-mix(in srgb, var(--focus) 55%, var(--vscode-input-border, var(--border-strong)));
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-border));
+    box-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
   }
   .box.dragging { border-color: var(--accent); border-style: dashed; }
   .box { position: relative; }
   .suggest {
     position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 20;
     max-height: 260px; overflow-y: auto; padding: 4px;
-    border-radius: var(--radius); border: 1px solid var(--border-strong);
-    background: var(--vscode-menu-background, var(--surface)); box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+    border-radius: var(--radius); border: 1px solid var(--glass-border);
+    background: var(--glass-strong); backdrop-filter: var(--blur); box-shadow: var(--shadow);
     animation: appear 0.1s var(--ease);
   }
   .suggest-title { padding: 3px 8px 5px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
   .opt {
-    display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm);
     cursor: pointer; font-size: var(--fs-sm); white-space: nowrap; min-width: 0;
   }
   .opt :global(svg) { flex: none; color: var(--muted); }
@@ -453,27 +477,28 @@
   .chips {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 5px;
+    flex-wrap: nowrap;
+    gap: 6px;
     margin-left: 0;
     padding-top: 2px;
   }
   .grow { flex: 1; }
   .chips > .icon-btn {
-    width: 30px; height: 30px; border-radius: 8px;
-    border: 1px solid var(--vscode-input-border, var(--border-strong));
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--glass-border); background: var(--glass);
   }
   .send {
     display: grid; place-items: center;
-    width: 32px; height: 32px; margin-left: 2px;
-    border-radius: 8px;
-    background: var(--accent);
+    width: 38px; height: 38px; margin-left: 2px;
+    border-radius: 50%;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent));
+    box-shadow: 0 1px 0 var(--glass-hi) inset, 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent);
     color: var(--on-accent);
     transition: opacity 0.15s, transform 0.1s, background 0.15s;
   }
   .send:hover:not(:disabled) { filter: brightness(1.08); }
   .send:active:not(:disabled) { transform: scale(0.94); }
-  .send:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; }
+  .send:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; box-shadow: none; }
   .send.stop { background: var(--fg); color: var(--bg); }
   .attachments { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .thumb { position: relative; }

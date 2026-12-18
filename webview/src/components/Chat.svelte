@@ -1,5 +1,6 @@
 <script lang="ts">
   import { PROVIDER_NAMES } from '@shared/protocol';
+  import { t } from '../lib/i18n.svelte';
   import { getChat } from '../lib/state.svelte';
   import Markdown from './Markdown.svelte';
   import Notice from './Notice.svelte';
@@ -46,25 +47,25 @@
   });
 </script>
 
-<div class="chat" bind:this={scroller} {onscroll} role="log" aria-live="polite" aria-label="Conversation">
+<div class="chat" bind:this={scroller} {onscroll} role="log" aria-live="polite" aria-label={t('Conversation')}>
   {#if !app.items.length}
     <div class="empty">
       <div class="logo" aria-hidden="true">
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
       </div>
-      <div class="hello">What are we working on?</div>
+      <div class="hello">{t('What are we working on?')}</div>
       {#if provider && !provider.installed}
-        <div class="warn">{PROVIDER_NAMES[provider.id]} is not installed.</div>
+        <div class="warn">{t('{provider} is not installed.', { provider: PROVIDER_NAMES[provider.id] })}</div>
         {#if provider.installHint && /^(curl|npm|pipx|uv|brew)\b/.test(provider.installHint)}
           <code class="cmd">{provider.installHint}</code>
-          <button type="button" class="btn" onclick={() => post({ type: 'install', provider: provider.id })}>Install in a terminal</button>
+          <button type="button" class="btn" onclick={() => post({ type: 'install', provider: provider.id })}>{t('Install in a terminal')}</button>
         {:else if provider.installHint}
           <div class="hint">{provider.installHint}</div>
         {/if}
       {:else if provider}
         <div class="hint">{PROVIDER_NAMES[provider.id]}{provider.version ? ` ${provider.version}` : ''} · {app.currentProject}</div>
         {#if provider.loggedIn === false}
-          <button type="button" class="btn" onclick={() => post({ type: 'login' })}>Sign in to {PROVIDER_NAMES[provider.id]}</button>
+          <button type="button" class="btn" onclick={() => post({ type: 'login' })}>{t('Sign in to {name}', { name: PROVIDER_NAMES[provider.id] })}</button>
         {/if}
       {/if}
     </div>
@@ -93,7 +94,7 @@
     {/each}
 
     {#if showWorking}
-      <div class="working" role="status"><span class="dots"><i></i><i></i><i></i></span><span class="working-label">Working…</span></div>
+      <div class="working" role="status"><span class="dots"><i></i><i></i><i></i></span><span class="working-label">{t('Working…')}</span></div>
     {/if}
   </div>
 </div>
@@ -107,7 +108,7 @@
     padding: var(--pad) var(--pad) 8px;
     scroll-behavior: auto;
   }
-  .items { display: flex; flex-direction: column; max-width: 860px; margin: 0 auto; }
+  .items { display: flex; flex-direction: column; max-width: var(--chat-max-w, 860px); margin: 0 auto; }
   .item { min-width: 0; }
   /* Ritmo vertical: más aire antes de cada mensaje del usuario y de cada respuesta. */
   .item + .item { margin-top: 10px; }

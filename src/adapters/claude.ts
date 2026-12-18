@@ -116,7 +116,14 @@ export class ClaudeAdapter extends BaseAdapter {
     const query = await this.loadQuery();
     const q = query({ prompt: idle, options: { pathToClaudeCodeExecutable: this.bin, env: cleanEnv(), stderr: () => {} } });
     try {
-      return await usageToQuota(q);
+      const res = await usageToQuota(q);
+      if (res.status === 'no-data') {
+        const acc = await this.account().catch(() => null);
+        if (acc && !acc.signedIn) {
+          return { provider: 'claude', status: 'signed-out', windows: [], message: 'Not signed in.', updatedAt: Date.now() };
+        }
+      }
+      return res;
     } catch (err) {
       return { provider: 'claude', status: 'error', windows: [], message: String((err as Error).message ?? err) };
     } finally {
@@ -139,7 +146,14 @@ function cleanEnv(): Record<string, string> {
 async function usageToQuota(q: Query): Promise<QuotaInfo> {
   const u = await q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true });
   if (!u.rate_limits_available || !u.rate_limits) {
-    return { provider: 'claude', status: 'no-data', windows: [], plan: u.subscription_type ?? undefined, updatedAt: Date.now() };
+    return {
+      provider: 'claude',
+      status: 'no-data',
+      windows: [],
+      plan: u.subscription_type ?? undefined,
+      message: 'No rate limit data yet (updates after a Claude reply).',
+      updatedAt: Date.now(),
+    };
   }
   const windows: QuotaWindow[] = [];
   for (const [id, w] of Object.entries(u.rate_limits)) {

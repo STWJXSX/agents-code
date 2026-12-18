@@ -2,6 +2,7 @@
   import type { TranscriptItem } from '@shared/protocol';
   import { PROVIDER_NAMES } from '@shared/protocol';
   import { getChat, PROVIDER_COLORS } from '../lib/state.svelte';
+  import { t } from '../lib/i18n.svelte';
   import Icon from './Icon.svelte';
   import Markdown from './Markdown.svelte';
 
@@ -38,7 +39,7 @@
     {/if}
     <span class="title">{item.title}</span>
     <span class="pill {item.status}">
-      {#if running}<span class="dotpulse"></span>{/if}{statusText[item.status]}
+      {#if running}<span class="dotpulse"></span>{/if}{t(statusText[item.status])}
     </span>
     <Icon name="chevron-right" size={12} class="chev {open ? 'rot' : ''}" />
   </button>
@@ -46,10 +47,10 @@
   {#if d}
     <div class="sub">
       <span class="who">{PROVIDER_NAMES[d.provider]}{d.model ? ` · ${d.model}` : ''}</span>
-      {#if d.background}<span class="type">background</span>{/if}
+      {#if d.background}<span class="type">{t('background')}</span>{/if}
       <span class="grow"></span>
-      <button type="button" class="link small" title="Open the subagent's conversation" onclick={() => post({ type: 'open-conversation', id: d.childId })}>
-        <Icon name="open" size={12} />Open
+      <button type="button" class="link small" title={t("Open the subagent's conversation")} onclick={() => post({ type: 'open-conversation', id: d.childId })}>
+        <Icon name="open" size={12} />{t('Open')}
       </button>
     </div>
   {:else if item.agentType || item.summary}
@@ -79,19 +80,19 @@
           class="fix"
           autofocus
           bind:value={fix}
-          placeholder={direct ? 'Instruction for this subagent…' : 'This goes to the main agent…'}
+          placeholder={direct ? t('Instruction for this subagent…') : t('This goes to the main agent…')}
           onkeydown={(e) => {
             if (e.key === 'Enter') sendFix();
             if (e.key === 'Escape') { e.stopPropagation(); fixing = false; }
           }}
         />
-        <button type="button" class="icon-btn" title="Send" aria-label="Send correction" onclick={sendFix}><Icon name="send" size={14} /></button>
+        <button type="button" class="icon-btn" title={t('Send')} aria-label={t('Send correction')} onclick={sendFix}><Icon name="send" size={14} /></button>
       {:else}
-        <button type="button" class="link" onclick={() => (fixing = true)}><Icon name="pencil" size={13} />Correct…</button>
+        <button type="button" class="link" onclick={() => (fixing = true)}><Icon name="pencil" size={13} />{t('Correct…')}</button>
         <span class="grow"></span>
       {/if}
       {#if canStop}
-        <button type="button" class="icon-btn" title="Stop this subagent" aria-label="Stop this subagent" onclick={() => post({ type: 'subagent-stop', id: item.id })}>
+        <button type="button" class="icon-btn" title={t('Stop this subagent')} aria-label={t('Stop this subagent')} onclick={() => post({ type: 'subagent-stop', id: item.id })}>
           <Icon name="stop" size={13} />
         </button>
       {/if}

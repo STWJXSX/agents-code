@@ -1,12 +1,14 @@
 <script lang="ts">
   import { PROVIDER_NAMES } from '@shared/protocol';
-  import { getChat, PROVIDER_COLORS } from '../lib/state.svelte';
+  import { t } from '../lib/i18n.svelte';
+  import { getChat } from '../lib/state.svelte';
   import Icon from './Icon.svelte';
+  import ProviderLogo from './ProviderLogo.svelte';
 
   const { app, post } = getChat();
 
   let { split, onToggleSplit }: { split: boolean; onToggleSplit?: () => void } = $props();
-  const splitLabel = $derived(split ? 'Close split view' : 'Split chat');
+  const splitLabel = $derived(split ? t('Close split view') : t('Split chat'));
 
   let tasksOpen = $state(false);
   let now = $state(Date.now());
@@ -36,15 +38,15 @@
     class="history"
     class:open={app.historyOpen}
     aria-expanded={app.historyOpen}
-    title="Conversations (search and history)"
-    onclick={() => { app.settingsOpen = false; app.historyOpen = !app.historyOpen; }}
+    title={t('Conversations (search and history)')}
+    onclick={() => { app.settingsOpen = false; app.skillsOpen = false; app.historyOpen = !app.historyOpen; }}
   >
-    <Icon name="history" size={15} />
+    <Icon name="history" size={18} />
     {#if app.conversation && app.items.length}
-      <span class="dot" style:background={PROVIDER_COLORS[app.conversation.provider]}></span>
+      <ProviderLogo id={app.conversation.provider} size={16} />
     {/if}
-    <span class="title">{app.items.length ? app.conversation?.title : 'New conversation'}</span>
-    <Icon name="chevron" size={12} class="chev" />
+    <span class="title">{app.items.length ? app.conversation?.title : t('New conversation')}</span>
+    <Icon name="chevron" size={14} class="chev" />
   </button>
   {#if app.tasks.length}
     <div class="tasks-wrap" bind:this={wrap}>
@@ -53,34 +55,34 @@
         class="tasks-btn"
         class:open={tasksOpen}
         aria-expanded={tasksOpen}
-        title="{app.tasks.length} task{app.tasks.length === 1 ? '' : 's'} running"
+        title={app.tasks.length === 1 ? t('{n} task running', { n: app.tasks.length }) : t('{n} tasks running', { n: app.tasks.length })}
         onclick={() => (tasksOpen = !tasksOpen)}
       >
         <span class="pulse"></span>{app.tasks.length}
       </button>
       {#if tasksOpen}
-        <div class="tasks" role="dialog" aria-label="Running tasks">
-          <div class="tasks-title">Running tasks</div>
-          {#each app.tasks as t (t.id)}
+        <div class="tasks" role="dialog" aria-label={t('Running tasks')}>
+          <div class="tasks-title">{t('Running tasks')}</div>
+          {#each app.tasks as task (task.id)}
             <div class="task">
               <button
                 type="button"
                 class="task-main"
-                title="Open the conversation"
-                onclick={() => { tasksOpen = false; post({ type: 'open-conversation', id: t.conversationId }); }}
+                title={t('Open the conversation')}
+                onclick={() => { tasksOpen = false; post({ type: 'open-conversation', id: task.conversationId }); }}
               >
-                <span class="tdot" style:background={PROVIDER_COLORS[t.provider]}></span>
+                <span class="tlogo"><ProviderLogo id={task.provider} size={16} /></span>
                 <span class="ttext">
-                  <span class="tname">{t.title}</span>
+                  <span class="tname">{task.title}</span>
                   <span class="tmeta">
-                    {t.kind === 'delegate' ? `${PROVIDER_NAMES[t.provider]} subagent` : `${PROVIDER_NAMES[t.provider]} · background`}
-                    {#if t.conversationId !== app.conversation?.id} · in “{t.conversationTitle}”{/if}
-                    · {elapsed(t.startedAt)}
+                    {task.kind === 'delegate' ? t('{provider} subagent', { provider: PROVIDER_NAMES[task.provider] }) : t('{provider} · background', { provider: PROVIDER_NAMES[task.provider] })}
+                    {#if task.conversationId !== app.conversation?.id} · {t('in “{title}”', { title: task.conversationTitle })}{/if}
+                    · {elapsed(task.startedAt)}
                   </span>
                 </span>
               </button>
-              <button type="button" class="icon-btn" title="Stop" aria-label="Stop {t.title}" onclick={() => post({ type: 'task-stop', id: t.id, conversationId: t.conversationId })}>
-                <Icon name="stop" size={12} />
+              <button type="button" class="icon-btn" title={t('Stop')} aria-label={t('Stop {title}', { title: task.title })} onclick={() => post({ type: 'task-stop', id: task.id, conversationId: task.conversationId })}>
+                <Icon name="stop" size={14} />
               </button>
             </div>
           {/each}
@@ -91,11 +93,11 @@
   <button
     type="button"
     class="icon-btn"
-    title="New conversation"
-    aria-label="New conversation"
-    onclick={() => { app.historyOpen = false; app.settingsOpen = false; post({ type: 'new-conversation' }); }}
+    title={t('New conversation')}
+    aria-label={t('New conversation')}
+    onclick={() => { app.historyOpen = false; app.skillsOpen = false; app.settingsOpen = false; post({ type: 'new-conversation' }); }}
   >
-    <Icon name="plus" size={16} />
+    <Icon name="compose" size={20} />
   </button>
   {#if onToggleSplit}
     <button
@@ -107,22 +109,39 @@
       aria-pressed={split}
       onclick={onToggleSplit}
     >
-      <Icon name="split" size={16} />
+      <Icon name="split" size={20} />
     </button>
   {/if}
   <button
     type="button"
     class="icon-btn"
-    title="Settings"
-    aria-label="Settings"
+    class:split-open={app.skillsOpen}
+    title={t('Skills')}
+    aria-label={t('Skills')}
+    aria-expanded={app.skillsOpen}
+    onclick={() => {
+      app.historyOpen = false;
+      app.settingsOpen = false;
+      app.skillsOpen = !app.skillsOpen;
+      if (app.skillsOpen) post({ type: 'skills-list' });
+    }}
+  >
+    <Icon name="sparkles" size={20} />
+  </button>
+  <button
+    type="button"
+    class="icon-btn"
+    title={t('Settings')}
+    aria-label={t('Settings')}
     aria-expanded={app.settingsOpen}
     onclick={() => {
       app.historyOpen = false;
+      app.skillsOpen = false;
       app.settingsOpen = !app.settingsOpen;
       if (app.settingsOpen) post({ type: 'accounts-refresh' });
     }}
   >
-    <Icon name="settings" size={16} />
+    <Icon name="settings" size={20} />
   </button>
 </header>
 
@@ -131,8 +150,14 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 8px 6px 6px;
-    border-bottom: 1px solid var(--border);
+    padding: var(--header-pad, 10px 10px 10px 8px);
+    border-bottom: 1px solid var(--glass-border);
+    background: var(--glass-strong);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    box-shadow: 0 1px 0 var(--glass-hi) inset;
+    position: relative;
+    z-index: 5;
     flex: none;
   }
   .split-open { color: var(--accent); background: var(--accent-soft); }
@@ -142,9 +167,10 @@
     gap: 7px;
     min-width: 0;
     flex: 1;
-    height: 28px;
-    padding: 0 8px;
-    border-radius: var(--radius-sm);
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: calc(var(--fs) + 0.5px);
     color: var(--fg);
     text-align: left;
   }
@@ -157,8 +183,8 @@
 
   .tasks-wrap { position: relative; flex: none; }
   .tasks-btn {
-    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
-    border-radius: 12px; font-size: 11.5px; font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px;
+    border-radius: 16px; font-size: 12.5px; font-variant-numeric: tabular-nums;
     color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
   .tasks-btn:hover, .tasks-btn.open { background: color-mix(in srgb, var(--accent) 24%, transparent); }
@@ -167,7 +193,7 @@
     position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
     width: min(330px, calc(100vw - 24px)); max-height: 60vh; overflow: auto;
     padding: 6px; border-radius: var(--radius); border: 1px solid var(--border-strong);
-    background: var(--vscode-menu-background, var(--surface)); box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+    background: var(--glass-strong); backdrop-filter: var(--blur); box-shadow: var(--shadow);
     animation: appear 0.12s var(--ease);
   }
   .tasks-title { padding: 4px 8px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
@@ -177,6 +203,7 @@
     padding: 6px 8px; border-radius: var(--radius-sm); text-align: left;
   }
   .task-main:hover { background: var(--hover); }
+  .tlogo { margin-top: 3px; flex: none; }
   .tdot { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; flex: none; }
   .ttext { min-width: 0; display: flex; flex-direction: column; }
   .tname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
