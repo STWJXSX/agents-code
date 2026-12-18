@@ -38,6 +38,8 @@ const d: Dict = {
   'Glass blur': 'Desenfoque cristal',
   'Ambient glow': 'Resplandor ambiental',
   'Soft gradient behind glass surfaces': 'Degradado suave detrás de las superficies de cristal',
+  'File changes bar': 'Barra de cambios de archivos',
+  'Review, undo or keep AI edits above the input': 'Revisar, deshacer o conservar los cambios de la IA encima del campo de texto',
   'Accent color': 'Color de acento',
   'Auto (AI)': 'Auto (IA)',
   'Custom color': 'Color personalizado',

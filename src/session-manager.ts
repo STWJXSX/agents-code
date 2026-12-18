@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as path from 'node:path';
 import type { AgentAdapter, McpLink, Session } from './adapters/types';
 import type { McpServer, McpTool, McpToolResult } from './delegate/mcp-server';
+import { CheckpointTracker } from './checkpoints';
 import type { HistoryStore } from './history';
 import { buildHistoryPrompt, isQuotaError } from './quota-handoff';
 import type {
@@ -27,6 +28,7 @@ export interface ManagerHost {
   confirmBypass(cwd: string): Promise<boolean>;
   accent(): string;
   openFile(p: string, line?: number): void;
+  openDiff?(title: string, before: string | null, afterAbsPath: string, deleted?: boolean): void;
   openUrl(url: string): void;
   copy(text: string): void;
   openInEditor(): void;
@@ -92,10 +94,13 @@ export class Conversation {
   background: { id: string; title: string; startedAt: number }[] = [];
   /** La IA va a abrir un turno por su cuenta (Claude, tras acabar una tarea en segundo plano). */
   expectAutoTurn = false;
+  readonly checkpoints: CheckpointTracker;
   private saveTimer?: NodeJS.Timeout;
   private deleted = false;
 
-  constructor(public meta: ConversationMeta, public settings: SessionSettings) {}
+  constructor(public meta: ConversationMeta, public settings: SessionSettings) {
+    this.checkpoints = new CheckpointTracker(meta.cwd);
+  }
 
   scheduleSave(store: HistoryStore, immediate = false) {
     if (this.deleted || !this.items.some((i) => i.kind === 'user')) return;
@@ -281,7 +286,10 @@ export class SessionManager {
   }
 
   private postState(c: Conversation) {
-    if (this.panesFor(c).length) this.postConversation(c, { type: 'state', state: this.state(c) });
+    if (this.panesFor(c).length) {
+      this.postConversation(c, { type: 'state', state: this.state(c) });
+      this.postConversation(c, { type: 'changes', changes: c.checkpoints.list() });
+    }
   }
 
   private postSettings(c: Conversation) {
@@ -565,6 +573,9 @@ export class SessionManager {
       if (c.meta.recovery) c.expectAutoTurn = false;
       c.busy = false;
       this.postConversation(c, { type: 'busy', busy: false });
+      void c.checkpoints.endTurn().then((changes) => {
+        this.postConversation(c, { type: 'changes', changes });
+      });
       c.scheduleSave(this.store, true);
       // Tras un turno normal se envía lo siguiente de la cola; tras interrumpir, la cola espera.
       const signedOut = this.providers.some((p) => p.id === c.settings.provider && p.loggedIn === false);
@@ -601,6 +612,7 @@ export class SessionManager {
     if (!c.busy) {
       c.busy = true;
       this.postConversation(c, { type: 'busy', busy: true });
+      void c.checkpoints.beginTurn();
     }
     c.meta.updatedAt = Date.now();
     c.scheduleSave(this.store, true);
@@ -790,6 +802,28 @@ export class SessionManager {
       case 'skill-delete':
         this.host.post({ type: 'skills', skills: await deleteSkill(msg.id) });
         return;
+      case 'change-undo':
+        this.postConversation(c, { type: 'changes', changes: await c.checkpoints.undo(msg.path) });
+        return;
+      case 'change-undo-all':
+        this.postConversation(c, { type: 'changes', changes: await c.checkpoints.undoAll() });
+        return;
+      case 'change-keep':
+        this.postConversation(c, { type: 'changes', changes: c.checkpoints.keep(msg.path) });
+        return;
+      case 'change-keep-all':
+        this.postConversation(c, { type: 'changes', changes: c.checkpoints.keepAll() });
+        return;
+      case 'change-open': {
+        const entry = c.checkpoints.getBefore(msg.path);
+        if (!entry) return;
+        if (this.host.openDiff && entry.before !== null) {
+          this.host.openDiff(msg.path, entry.before.toString('utf8'), entry.absPath, entry.status === 'deleted');
+        } else {
+          this.host.openFile(entry.absPath);
+        }
+        return;
+      }
       case 'edit-message':
         if (msg.conversationId === c.meta.id) this.editMessage(pane, c, msg.id, msg.text);
         return;

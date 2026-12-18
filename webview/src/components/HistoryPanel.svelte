@@ -326,7 +326,7 @@
   .row.active { background: var(--glass); border-color: var(--glass-border); }
   .row.current { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .row.current .title { color: var(--accent); }
-  .plogo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--surface-2); flex: none; }
+  .plogo { display: inline-grid; place-items: center; flex: none; }
   .main { flex: 1; min-width: 0; }
   .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--fs) + 0.5px); }
   .snippet { margin-top: 1px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

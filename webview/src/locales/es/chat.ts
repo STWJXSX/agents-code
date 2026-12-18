@@ -123,6 +123,21 @@ const d: Dict = {
   'Copy': 'Copiar',
   'Copied': 'Copiado',
   'Copy code': 'Copiar código',
+
+  // ChangesBar
+  'ADDED': 'AÑADIDO',
+  'MODIFIED': 'MODIFICADO',
+  'DELETED': 'ELIMINADO',
+  '{n} file': '{n} archivo',
+  '{n} files': '{n} archivos',
+  'Undo all': 'Deshacer todo',
+  'Keep all': 'Conservar todo',
+  'Revert all AI file changes in this conversation': 'Revertir todos los cambios de la IA en esta conversación',
+  'Keep all changes and clear this list': 'Conservar todos los cambios y limpiar esta lista',
+  'View diff: {path}': 'Ver diferencias: {path}',
+  'Open diff': 'Abrir diferencias',
+  'Undo change': 'Deshacer cambio',
+  'Keep change': 'Conservar cambio',
 };
 
 export default d;

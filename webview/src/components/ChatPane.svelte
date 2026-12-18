@@ -7,6 +7,7 @@
   import { ui } from '../lib/ui.svelte';
   import { paneTransport } from '../lib/vscode';
   import AccountsPanel from './AccountsPanel.svelte';
+  import ChangesBar from './ChangesBar.svelte';
   import Chat from './Chat.svelte';
   import Composer from './Composer.svelte';
   import Header from './Header.svelte';
@@ -50,6 +51,9 @@
               {t('Send your next message to continue this conversation.')}
             {/if}
           </div>
+        {/if}
+        {#if ui.prefs.changesBar}
+          <ChangesBar />
         {/if}
         <Composer />
       {/if}

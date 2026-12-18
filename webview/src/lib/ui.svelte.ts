@@ -16,6 +16,8 @@ export interface UiPrefs {
   chatWidth: UiChatWidth;
   /** '' = Auto (active AI color), otherwise hex color */
   accent: string;
+  /** Show modified files bar (Undo / Keep) above the composer */
+  changesBar: boolean;
 }
 
 export const DEFAULT_UI: UiPrefs = {
@@ -27,6 +29,7 @@ export const DEFAULT_UI: UiPrefs = {
   radius: 'rounded',
   chatWidth: 'balanced',
   accent: '',
+  changesBar: true,
 };
 
 export const UI_PRESETS: Record<UiStyle, { blur: number; glow: boolean }> = {

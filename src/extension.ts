@@ -67,6 +67,16 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   ctx.subscriptions.push({ dispose: () => mcp.close() });
   const files = new FileIndex();
 
+  const diffContents = new Map<string, string>();
+  const diffEmitter = new vscode.EventEmitter<vscode.Uri>();
+  ctx.subscriptions.push(
+    diffEmitter,
+    vscode.workspace.registerTextDocumentContentProvider('agents-code-diff', {
+      onDidChange: diffEmitter.event,
+      provideTextDocumentContent: (uri) => diffContents.get(uri.toString()) ?? '',
+    }),
+  );
+
   const mgr = new SessionManager(adapters, store, {
     post: (m) => view.post(m),
     cwd: () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? process.env.HOME ?? '/',
@@ -101,6 +111,21 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       const uri = vscode.Uri.file(path.isAbsolute(p) ? p : path.join(root, p));
       const pos = line ? new vscode.Position(Math.max(0, line - 1), 0) : undefined;
       void vscode.window.showTextDocument(uri, { preview: true, selection: pos ? new vscode.Range(pos, pos) : undefined });
+    },
+    openDiff: (title, before, afterAbsPath, deleted) => {
+      const clean = title.replace(/^\/+/, '');
+      const beforeUri = vscode.Uri.from({ scheme: 'agents-code-diff', path: `/before/${clean}` });
+      diffContents.set(beforeUri.toString(), before ?? '');
+      diffEmitter.fire(beforeUri);
+      let afterUri: vscode.Uri;
+      if (deleted) {
+        afterUri = vscode.Uri.from({ scheme: 'agents-code-diff', path: `/after/${clean}` });
+        diffContents.set(afterUri.toString(), '');
+        diffEmitter.fire(afterUri);
+      } else {
+        afterUri = vscode.Uri.file(afterAbsPath);
+      }
+      void vscode.commands.executeCommand('vscode.diff', beforeUri, afterUri, `${path.basename(title)} (AI)`);
     },
     openUrl: (url) => void vscode.env.openExternal(vscode.Uri.parse(url)),
     copy: (t) => void vscode.env.clipboard.writeText(t),

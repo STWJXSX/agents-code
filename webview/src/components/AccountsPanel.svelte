@@ -234,6 +234,23 @@
         </label>
       </div>
 
+      <div class="ui-switch-row">
+        <div class="details">
+          <span class="ui-label">{t('File changes bar')}</span>
+          <span class="status">{t('Review, undo or keep AI edits above the input')}</span>
+        </div>
+        <label class="toggle">
+          <input
+            class="sr-only"
+            type="checkbox"
+            checked={ui.prefs.changesBar}
+            aria-label={t('File changes bar')}
+            onchange={(e) => ui.set('changesBar', e.currentTarget.checked)}
+          />
+          <span class="switch" class:on={ui.prefs.changesBar}><span class="knob"></span></span>
+        </label>
+      </div>
+
       <div class="ui-group">
         <div class="ui-label">{t('Accent color')}</div>
         <div class="swatches">
@@ -445,7 +462,7 @@
   .provider-top { display: flex; align-items: center; gap: 10px; }
   .toggle { display: contents; cursor: pointer; }
   .pname { flex: 1; min-width: 0; }
-  .plogo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); flex: none; transition: opacity 0.2s; }
+  .plogo { display: inline-grid; place-items: center; flex: none; transition: opacity 0.2s; }
   .pname { font-weight: 600; font-size: 14px; transition: opacity 0.2s; }
 
   /* Interruptor estilo Discord */

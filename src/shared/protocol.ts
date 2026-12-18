@@ -373,6 +373,14 @@ export interface ViewState {
   config?: ProviderConfig;
 }
 
+export interface FileChange {
+  path: string;
+  absPath: string;
+  status: 'added' | 'modified' | 'deleted';
+  added: number;
+  removed: number;
+}
+
 export interface SkillInfo {
   id: string;
   name: string;
@@ -401,6 +409,7 @@ export type HostToView = (
   | { type: 'history'; results: HistoryResult[]; requestId: number }
   | { type: 'quotas'; quotas: QuotaInfo[]; loading: boolean }
   | { type: 'skills'; skills: SkillInfo[] }
+  | { type: 'changes'; changes: FileChange[] }
   | { type: 'focus-input' }
 ) & { pane?: ChatPaneId };
 
@@ -443,6 +452,11 @@ export type ViewToHost = (
   | { type: 'skill-save'; id?: string; name: string; description: string; content: string; providers: ActiveProviderId[]; catalogId?: string }
   | { type: 'skill-toggle'; id: string; provider: ActiveProviderId; enabled: boolean }
   | { type: 'skill-delete'; id: string }
+  | { type: 'change-undo'; path: string }
+  | { type: 'change-undo-all' }
+  | { type: 'change-keep'; path: string }
+  | { type: 'change-keep-all' }
+  | { type: 'change-open'; path: string }
 ) & { pane?: ChatPaneId };
 
 // ───────────────────────── Utilidades compartidas ─────────────────────────
