@@ -521,9 +521,7 @@
   .panel {
     position: absolute; inset: 0; z-index: 4; overflow: auto;
     padding: 0 14px 20px;
-    background:
-      radial-gradient(520px 320px at 100% -5%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
-      var(--vscode-sideBar-background, var(--vscode-editor-background));
+    background: var(--vscode-sideBar-background, var(--vscode-editor-background));
   }
   .panel-header {
     position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px;
